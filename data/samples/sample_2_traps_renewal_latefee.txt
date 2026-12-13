@@ -1,0 +1,64 @@
+--- PAGE 1 ---
+RESIDENTIAL TENANCY AGREEMENT (SAMPLE 2 - FINANCIAL TRAPS)
+Date of Agreement: 20 August 2026
+
+PARTIES AND PREMISES
+Landlord: Mr. Kenneth Ho-Yin Leung
+HKID No.: B234567(8)
+Phone: +852 6234 5678
+Email: kenneth.leung@kowloonhomes.example.com
+Bank: Bank of China (Hong Kong)
+Bank Account No.: 012-875-203948-002
+
+Tenant: Ms. Rachel Ka-Yan Lam
+HKID No.: D765432(1)
+Phone: +852 6789 4321
+Email: rachel.lam@cityu.example.hk
+
+Premises: Flat 8A, 8/F, Festival Court, 22 Tat Chee Ave, Kowloon
+
+CLAUSE 1.1 - TERM, RENT, AND SECURITY DEPOSIT
+The Landlord lets the Premises for a fixed term of 12 months
+starting on 1 September 2026 at a monthly rent of HKD 20,000
+per month. The Tenant shall pay a security deposit of 2 months
+rent (HKD 40,000) upon signing this Agreement.
+
+CLAUSE 2.1 - PAYMENT AND RECEIPTS
+Monthly rent is payable on the 1st day of each month via bank
+transfer to the Landlord's designated bank account listed above.
+
+--- PAGE 2 ---
+CLAUSE 4.1 - FIXED TERM LOCK-IN
+This tenancy is granted for a fixed term of 12 months. Early
+termination by the Tenant before Month 12 is not permitted.
+
+CLAUSE 7.1 - AUTOMATIC RENEWAL AND RENT ESCALATION
+Unless the Tenant delivers at least 90 days prior written
+opt-out notice before expiry of the term, this tenancy shall
+automatically renew for a further 12 months with an automatic
+12% monthly rent increase (to HKD 22,400 per month).
+
+CLAUSE 8.2 - UNCAPPED LATE PAYMENT FEE
+If rent remains unpaid after a 3 days grace period from the due
+date, the Tenant shall pay an uncapped daily late fee of
+HKD 400 per day for every overdue day until settled in full,
+with no maximum cap on total accrued late fees.
+
+--- PAGE 3 ---
+CLAUSE 9.1 - ROUTINE MAINTENANCE
+The Tenant shall keep the interior of the Premises, fixtures,
+and electrical appliances in clean and tenantable condition,
+fair wear and tear excepted.
+
+CLAUSE 10.4 - DISCRETIONARY DEDUCTIONS
+Landlord may deduct reasonable administrative and refurbishment
+charges at Landlord's sole discretion from the security deposit
+upon termination or expiry of the tenancy.
+
+IN WITNESS WHEREOF the parties have signed below.
+
+Signed by Landlord: Mr. Kenneth Ho-Yin Leung
+Date: 20 August 2026
+
+Signed by Tenant: Ms. Rachel Ka-Yan Lam
+Date: 20 August 2026

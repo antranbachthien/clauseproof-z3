@@ -1,0 +1,493 @@
+"""Unit and integration tests for ClauseProof Phase 2 pipeline."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from types import SimpleNamespace
+from typing import List
+
+import pytest
+
+from src.formalizer import formalize_contract
+from src.llm_client import GeminiLLMClient, LLMClientError
+from src.pdf_parser import (
+    ContractParseError,
+    format_pages_with_markers,
+    parse_file,
+    parse_pdf_bytes,
+    parse_text_content,
+)
+from src.schemas import (
+    ClauseRef,
+    ExitRuleClause,
+    LatePaymentClause,
+    RenewalClause,
+    TenancyContractIR,
+    TermClause,
+)
+from src.tools import (
+    analyze_contract_file,
+    draft_redline_email,
+    run_pii_shield,
+    simulate_what_if,
+)
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+SAMPLES_DIR = PROJECT_ROOT / "data" / "samples"
+
+
+class _FakeModels:
+    """Fake google-genai models endpoint returning queued responses."""
+
+    def __init__(self, responses: List[object]) -> None:
+        self._responses = list(responses)
+        self.calls: List[dict] = []
+
+    def generate_content(self, model: str, contents: str, config: object) -> object:
+        self.calls.append({"model": model, "contents": contents, "config": config})
+        if not self._responses:
+            raise RuntimeError("No more queued fake responses")
+        item = self._responses.pop(0)
+        if isinstance(item, Exception):
+            raise item
+        return item
+
+
+class _FakeGenAIClient:
+    """Minimal fake genai.Client compatible with GeminiLLMClient(client=...)."""
+
+    def __init__(self, responses: List[object]) -> None:
+        self.models = _FakeModels(responses)
+
+
+def _make_response(
+    text: str, prompt_tokens: int | None = 100, candidate_tokens: int | None = 50
+) -> SimpleNamespace:
+    return SimpleNamespace(
+        text=text,
+        usage_metadata=SimpleNamespace(
+            prompt_token_count=prompt_tokens,
+            candidates_token_count=candidate_tokens,
+        ),
+    )
+
+
+def _sample_1_ir() -> TenancyContractIR:
+    return TenancyContractIR(
+        contract_title="Residential Tenancy Agreement (Sample 1)",
+        terms=[
+            TermClause(
+                ref=ClauseRef(
+                    clause_id="Clause 1.1",
+                    page_number=1,
+                    quote="fixed term of 12 months... monthly rent shall be HKD 18,000... security deposit equal to 2 months rent",
+                ),
+                lease_duration_months=12,
+                monthly_rent=18000.0,
+                currency="HKD",
+                security_deposit_months=2.0,
+            )
+        ],
+        exit_rules=[
+            ExitRuleClause(
+                ref=ClauseRef(
+                    clause_id="Clause 4.1",
+                    page_number=2,
+                    quote="Early termination by the Tenant before Month 12 is strictly prohibited",
+                ),
+                rule_type="lock_in",
+                applies_before_month=12,
+                allow_termination=False,
+            ),
+            ExitRuleClause(
+                ref=ClauseRef(
+                    clause_id="Clause 4.2",
+                    page_number=2,
+                    quote="terminate this tenancy early starting from Month 6 onwards by serving 30 days prior written notice",
+                ),
+                rule_type="break_clause",
+                applies_from_month=6,
+                allow_termination=True,
+                required_notice_days=30,
+                penalty_in_rent_months=1.0,
+                deposit_refundable_if_conditions_met=True,
+            ),
+            ExitRuleClause(
+                ref=ClauseRef(
+                    clause_id="Addendum A",
+                    page_number=3,
+                    quote="terminates the tenancy before Month 12... forfeit 100% of the security deposit... at least 60 days prior written notice",
+                ),
+                rule_type="deposit_forfeiture",
+                applies_before_month=12,
+                required_notice_days=60,
+                forfeit_deposit_ratio=1.0,
+            ),
+        ],
+    )
+
+
+def _sample_2_ir() -> TenancyContractIR:
+    return TenancyContractIR(
+        contract_title="Residential Tenancy Agreement (Sample 2)",
+        terms=[
+            TermClause(
+                ref=ClauseRef(
+                    clause_id="Clause 1.1",
+                    page_number=1,
+                    quote="fixed term of 12 months... monthly rent of HKD 20,000... security deposit of 2 months rent",
+                ),
+                lease_duration_months=12,
+                monthly_rent=20000.0,
+                currency="HKD",
+                security_deposit_months=2.0,
+            )
+        ],
+        exit_rules=[
+            ExitRuleClause(
+                ref=ClauseRef(
+                    clause_id="Clause 4.1",
+                    page_number=2,
+                    quote="Early termination by the Tenant before Month 12 is not permitted.",
+                ),
+                rule_type="lock_in",
+                applies_before_month=12,
+                allow_termination=False,
+            )
+        ],
+        renewal_rules=[
+            RenewalClause(
+                ref=ClauseRef(
+                    clause_id="Clause 7.1",
+                    page_number=2,
+                    quote="90 days prior written opt-out notice... automatically renew for a further 12 months with an automatic 12% monthly rent increase",
+                ),
+                auto_renew=True,
+                opt_out_notice_days=90,
+                rent_increase_percent=12.0,
+                max_legal_or_agreed_increase_percent=None,
+            )
+        ],
+        late_payment_rules=[
+            LatePaymentClause(
+                ref=ClauseRef(
+                    clause_id="Clause 8.2",
+                    page_number=2,
+                    quote="3 days grace period... uncapped daily late fee of HKD 400 per day",
+                ),
+                grace_period_days=3,
+                daily_late_fee_amount=400.0,
+                max_late_fee_cap=None,
+            )
+        ],
+        unverified_ambiguous_clauses=[
+            ClauseRef(
+                clause_id="Clause 10.4",
+                page_number=3,
+                quote="Landlord may deduct reasonable administrative and refurbishment charges at Landlord's sole discretion",
+            )
+        ],
+    )
+
+
+def _sample_3_ir() -> TenancyContractIR:
+    return TenancyContractIR(
+        contract_title="Residential Tenancy Agreement (Sample 3)",
+        terms=[
+            TermClause(
+                ref=ClauseRef(
+                    clause_id="Clause 1.1",
+                    page_number=1,
+                    quote="fixed term of 12 months... monthly rent of HKD 16,000... security deposit of 2 months rent",
+                ),
+                lease_duration_months=12,
+                monthly_rent=16000.0,
+                currency="HKD",
+                security_deposit_months=2.0,
+            )
+        ],
+        exit_rules=[
+            ExitRuleClause(
+                ref=ClauseRef(
+                    clause_id="Clause 4.1",
+                    page_number=2,
+                    quote="Early termination by the Tenant is prohibited during the initial five months (before Month 6)",
+                ),
+                rule_type="lock_in",
+                applies_before_month=6,
+                allow_termination=False,
+            ),
+            ExitRuleClause(
+                ref=ClauseRef(
+                    clause_id="Clause 4.2",
+                    page_number=2,
+                    quote="From Month 6 onwards, the Tenant may terminate this tenancy early by giving 30 days prior written notice and paying an early exit fee of 1 month rent",
+                ),
+                rule_type="break_clause",
+                applies_from_month=6,
+                allow_termination=True,
+                required_notice_days=30,
+                penalty_in_rent_months=1.0,
+                deposit_refundable_if_conditions_met=True,
+            ),
+        ],
+        renewal_rules=[
+            RenewalClause(
+                ref=ClauseRef(
+                    clause_id="Clause 6.1",
+                    page_number=2,
+                    quote="no automatic renewal... proposed rent increase fixed at 5% and subject to an agreed maximum cap of 10%",
+                ),
+                auto_renew=False,
+                opt_out_notice_days=30,
+                rent_increase_percent=5.0,
+                max_legal_or_agreed_increase_percent=10.0,
+            )
+        ],
+        late_payment_rules=[
+            LatePaymentClause(
+                ref=ClauseRef(
+                    clause_id="Clause 7.1",
+                    page_number=3,
+                    quote="5 days grace period... daily late fee of HKD 150 per day, strictly capped at a maximum of HKD 2,000",
+                ),
+                grace_period_days=5,
+                daily_late_fee_amount=150.0,
+                max_late_fee_cap=2000.0,
+            )
+        ],
+    )
+
+
+def test_pdf_parser_on_all_three_samples_and_errors() -> None:
+    stems = [
+        "sample_1_conflict_break_deposit",
+        "sample_2_traps_renewal_latefee",
+        "sample_3_clean_fair_contract",
+    ]
+    for stem in stems:
+        pdf_pages = parse_file(SAMPLES_DIR / f"{stem}.pdf")
+        txt_pages = parse_file(SAMPLES_DIR / f"{stem}.txt")
+        assert [p[0] for p in pdf_pages] == [1, 2, 3]
+        assert [p[0] for p in txt_pages] == [1, 2, 3]
+        assert all(len(body) > 50 for _, body in pdf_pages)
+
+        marked = format_pages_with_markers(pdf_pages)
+        assert "[PAGE 1]" in marked
+        assert "[PAGE 2]" in marked
+        assert "[PAGE 3]" in marked
+
+    assert parse_text_content("Single page agreement text.") == [
+        (1, "Single page agreement text.")
+    ]
+
+    with pytest.raises(ContractParseError):
+        parse_pdf_bytes(b"")
+    with pytest.raises(ContractParseError):
+        parse_pdf_bytes(b"not a valid pdf binary")
+    with pytest.raises(ContractParseError):
+        parse_file(SAMPLES_DIR / "does_not_exist.pdf")
+    with pytest.raises(ContractParseError):
+        parse_file(PROJECT_ROOT / "pytest.ini")
+
+
+def test_pii_shield_on_all_three_sample_pdfs() -> None:
+    sample_secrets = [
+        (
+            "sample_1_conflict_break_deposit.pdf",
+            [
+                "David Wing-Kit Chan",
+                "Emily Siu-Ling Wong",
+                "A123456(7)",
+                "C654321(A)",
+                "004-812-345678-001",
+                "+852 9123 4567",
+                "david.chan@hkproperty.example.com",
+                "Flat 12B, 12/F, Harbour View Tower, 88 Connaught Rd W, HK",
+            ],
+            ["HKD 18,000", "HKD 36,000", "30 days", "60 days", "100%", "CLAUSE 4.2", "ADDENDUM A"],
+        ),
+        (
+            "sample_2_traps_renewal_latefee.pdf",
+            [
+                "Kenneth Ho-Yin Leung",
+                "Rachel Ka-Yan Lam",
+                "B234567(8)",
+                "D765432(1)",
+                "012-875-203948-002",
+                "+852 6234 5678",
+                "kenneth.leung@kowloonhomes.example.com",
+                "Flat 8A, 8/F, Festival Court, 22 Tat Chee Ave, Kowloon",
+            ],
+            ["HKD 20,000", "HKD 400", "90 days", "12%", "3 days", "CLAUSE 7.1", "CLAUSE 10.4"],
+        ),
+        (
+            "sample_3_clean_fair_contract.pdf",
+            [
+                "Grace Mei-Ling Cheung",
+                "Jason Tsz-Hin Kwok",
+                "E345678(9)",
+                "G876543(2)",
+                "024-510-998877-003",
+                "+852 5111 2233",
+                "grace.cheung@islandflats.example.com",
+                "Flat 5C, 5/F, Mid-Levels Garden, 15 Caine Rd, Central",
+            ],
+            ["HKD 16,000", "HKD 150", "HKD 2,000", "30 days", "5%", "10%", "CLAUSE 6.1"],
+        ),
+    ]
+
+    expected_categories = {"PERSON", "ID_NUMBER", "PHONE", "EMAIL", "BANK_ACCOUNT", "ADDRESS"}
+    for filename, secrets, allowlisted in sample_secrets:
+        pages = parse_file(SAMPLES_DIR / filename)
+        pii_result = run_pii_shield(pages)
+        assert set(pii_result.entity_counts.keys()) == expected_categories
+        for secret in secrets:
+            assert secret not in pii_result.masked_text, f"Leaked {secret} in {filename}"
+        for token in allowlisted:
+            assert token in pii_result.masked_text, f"Lost allowlisted {token} in {filename}"
+        assert "[PAGE 1]" in pii_result.masked_text
+        assert "[PAGE 2]" in pii_result.masked_text
+        assert "[PAGE 3]" in pii_result.masked_text
+
+
+def test_formalizer_self_correction_retry_and_guards() -> None:
+    bad_json = '{"contract_title": "Test", "exit_rules": [{"ref": {"clause_id": "Clause 4.1", "page_number": 2, "quote": "bad"}, "rule_type": "invalid_enum"}]}'
+    valid_json = _sample_3_ir().model_dump_json()
+
+    fake_sdk = _FakeGenAIClient(
+        [
+            _make_response(bad_json, prompt_tokens=110, candidate_tokens=35),
+            _make_response(valid_json, prompt_tokens=160, candidate_tokens=65),
+        ]
+    )
+    llm_client = GeminiLLMClient(client=fake_sdk)
+
+    pages = parse_file(SAMPLES_DIR / "sample_3_clean_fair_contract.pdf")
+    pii_result = run_pii_shield(pages)
+
+    ir, metrics = formalize_contract(pii_result=pii_result, llm_client=llm_client)
+    assert isinstance(ir, TenancyContractIR)
+    assert len(fake_sdk.models.calls) == 2
+    assert "VALIDATION ERROR ON PREVIOUS ATTEMPT" in fake_sdk.models.calls[1]["contents"]
+    assert metrics["input_tokens"] == 270
+    assert metrics["output_tokens"] == 100
+    assert metrics["latency_ms"] >= 0.0
+
+    # Zero PII Leakage guard: raw strings must be rejected
+    with pytest.raises(TypeError, match="Zero PII Leakage"):
+        formalize_contract(pii_result="raw contract string", llm_client=llm_client)  # type: ignore[arg-type]
+
+    # Missing API key raises clean LLMClientError
+    with pytest.raises(LLMClientError):
+        GeminiLLMClient(api_key="", client=None)
+
+    # Exhausting retries raises LLMClientError
+    always_bad = GeminiLLMClient(
+        client=_FakeGenAIClient(
+            [
+                _make_response("{broken", 10, 5),
+                _make_response("{broken", 10, 5),
+                _make_response("{broken", 10, 5),
+            ]
+        )
+    )
+    with pytest.raises(LLMClientError):
+        formalize_contract(pii_result=pii_result, llm_client=always_bad)
+
+
+def test_end_to_end_pipeline_and_redline_email_with_mocked_llm() -> None:
+    # Sample 1 -> CRITICAL_CONFLICT
+    client_1 = GeminiLLMClient(
+        client=_FakeGenAIClient(
+            [_make_response(_sample_1_ir().model_dump_json(), prompt_tokens=420, candidate_tokens=180)]
+        )
+    )
+    res_1 = analyze_contract_file(
+        SAMPLES_DIR / "sample_1_conflict_break_deposit.pdf",
+        llm_client=client_1,
+    )
+    report_1 = res_1["report"]
+    assert report_1.status == "CRITICAL_CONFLICT"
+    conflict_types_1 = {c.conflict_type for c in report_1.conflicts}
+    assert {
+        "LOCK_IN_VS_BREAK_CLAUSE",
+        "DEPOSIT_REFUND_VS_FORFEITURE",
+        "NOTICE_PERIOD_CONFLICT",
+    }.issubset(conflict_types_1)
+    assert report_1.llm_input_tokens == 420
+    assert report_1.llm_output_tokens == 180
+    assert res_1["summary"]["risk_level"] == "RED"
+
+    # Verify masked vs locally rehydrated redline email
+    masked_email = res_1["negotiation_email"]
+    assert "[PERSON_1]" in masked_email
+    assert "[ADDRESS_1]" in masked_email
+    assert "David Wing-Kit Chan" not in masked_email
+    assert "Emily Siu-Ling Wong" not in masked_email
+    assert "Clause 4.2" in masked_email
+
+    rehydrated_email = draft_redline_email(
+        ir=res_1["ir"],
+        report=report_1,
+        pii_result=res_1["pii_result"],
+        llm_client=None,
+        rehydrate=True,
+    )
+    assert "David Wing-Kit Chan" in rehydrated_email
+    assert "Emily Siu-Ling Wong" in rehydrated_email
+    assert "Flat 12B, 12/F, Harbour View Tower, 88 Connaught Rd W, HK" in rehydrated_email
+    assert "[PERSON_1]" not in rehydrated_email
+
+    # Sample 2 -> FINANCIAL_TRAP_WARNING
+    client_2 = GeminiLLMClient(
+        client=_FakeGenAIClient(
+            [_make_response(_sample_2_ir().model_dump_json(), prompt_tokens=390, candidate_tokens=160)]
+        )
+    )
+    res_2 = analyze_contract_file(
+        SAMPLES_DIR / "sample_2_traps_renewal_latefee.pdf",
+        llm_client=client_2,
+    )
+    report_2 = res_2["report"]
+    assert report_2.status == "FINANCIAL_TRAP_WARNING"
+    assert len(report_2.conflicts) == 0
+    assert len(report_2.worst_case_traps) >= 2
+    assert len(report_2.ambiguous_clauses) == 1
+    assert report_2.ambiguous_clauses[0].clause_id == "Clause 10.4"
+    assert res_2["summary"]["risk_level"] == "YELLOW"
+
+    # Sample 3 -> VERIFIED_CLEAN
+    client_3 = GeminiLLMClient(
+        client=_FakeGenAIClient(
+            [_make_response(_sample_3_ir().model_dump_json(), prompt_tokens=350, candidate_tokens=140)]
+        )
+    )
+    res_3 = analyze_contract_file(
+        SAMPLES_DIR / "sample_3_clean_fair_contract.pdf",
+        llm_client=client_3,
+    )
+    report_3 = res_3["report"]
+    assert report_3.status == "VERIFIED_CLEAN"
+    assert len(report_3.conflicts) == 0
+    assert len(report_3.worst_case_traps) == 0
+    assert len(report_3.ambiguous_clauses) == 0
+    assert res_3["summary"]["risk_level"] == "GREEN"
+
+    # What-If helper works cleanly with 0 LLM tokens
+    sim = simulate_what_if(res_3["ir"], exit_month=6, notice_days=30, late_days=10)
+    assert sim.can_terminate_legally is True
+    assert sim.early_exit_penalty == 16000.0
+    assert sim.late_fee == 750.0
+
+    # Graceful fallback if LLM email polishing raises an error
+    failing_llm = GeminiLLMClient(client=_FakeGenAIClient([RuntimeError("API down")]))
+    fallback_email = draft_redline_email(
+        ir=res_1["ir"],
+        report=report_1,
+        pii_result=res_1["pii_result"],
+        llm_client=failing_llm,
+        rehydrate=False,
+    )
+    assert "Subject: Proposed Clarifications" in fallback_email
+    assert "[PERSON_1]" in fallback_email

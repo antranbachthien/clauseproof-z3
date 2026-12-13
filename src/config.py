@@ -10,7 +10,7 @@ PROJECT_ROOT: Path = Path(__file__).resolve().parent.parent
 
 LLM_PROVIDER: str = os.getenv("LLM_PROVIDER", "gemini")
 GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
-MODEL_NAME: str = os.getenv("MODEL_NAME", "gemini-2.5-flash")
+MODEL_NAME: str = os.getenv("MODEL_NAME", "gemini-3.5-flash-lite")
 
 DEFAULT_CURRENCY: str = "HKD"
 DEFAULT_LEASE_DURATION_MONTHS: int = 12

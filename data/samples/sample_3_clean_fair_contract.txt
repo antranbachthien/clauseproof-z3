@@ -1,0 +1,65 @@
+--- PAGE 1 ---
+RESIDENTIAL TENANCY AGREEMENT (SAMPLE 3 - CLEAN FAIR CONTRACT)
+Date of Agreement: 25 August 2026
+
+PARTIES AND PREMISES
+Landlord: Mrs. Grace Mei-Ling Cheung
+HKID No.: E345678(9)
+Phone: +852 5111 2233
+Email: grace.cheung@islandflats.example.com
+Bank: Hang Seng Bank
+Bank Account No.: 024-510-998877-003
+
+Tenant: Mr. Jason Tsz-Hin Kwok
+HKID No.: G876543(2)
+Phone: +852 5444 6677
+Email: jason.kwok@hku.example.hk
+
+Premises: Flat 5C, 5/F, Mid-Levels Garden, 15 Caine Rd, Central
+
+CLAUSE 1.1 - TERM, RENT, AND SECURITY DEPOSIT
+The Landlord lets the Premises for a fixed term of 12 months
+commencing 1 September 2026 at a monthly rent of HKD 16,000 per
+month. Upon signing, the Tenant shall place a security deposit
+of 2 months rent (HKD 32,000) refundable at the end of tenancy.
+
+CLAUSE 2.1 - UTILITIES
+The Tenant shall settle all metered water, electricity, and gas
+charges incurred during occupation.
+
+--- PAGE 2 ---
+CLAUSE 4.1 - INITIAL LOCK-IN PERIOD
+Early termination by the Tenant is prohibited during the initial
+five months (before Month 6) of the tenancy term.
+
+CLAUSE 4.2 - MUTUAL BREAK CLAUSE
+From Month 6 onwards, the Tenant may terminate this tenancy early
+by giving 30 days prior written notice and paying an early exit
+fee of 1 month rent (HKD 16,000). Upon vacant handover, the
+Landlord shall refund 100% of the security deposit in full.
+
+CLAUSE 6.1 - OPTIONAL RENEWAL TERMS
+There is no automatic renewal of this tenancy (auto_renew is
+disabled). Any extension requires mutual written consent at least
+30 days prior to expiry, with any proposed rent increase fixed
+at 5% and subject to an agreed maximum cap of 10%.
+
+--- PAGE 3 ---
+CLAUSE 7.1 - CAPPED LATE PAYMENT FEE
+Rent enjoys a 5 days grace period after the monthly due date.
+If rent remains unpaid thereafter, a daily late fee of HKD 150
+per day shall apply, strictly capped at a maximum of HKD 2,000
+per overdue month.
+
+CLAUSE 8.1 - TRANSPARENT HANDOVER
+Upon termination, the Tenant shall return all keys and settle
+verified metered utility bills. No arbitrary or discretionary
+deductions may be made from the security deposit.
+
+IN WITNESS WHEREOF the parties have signed this Agreement.
+
+Signed by Landlord: Mrs. Grace Mei-Ling Cheung
+Date: 25 August 2026
+
+Signed by Tenant: Mr. Jason Tsz-Hin Kwok
+Date: 25 August 2026
