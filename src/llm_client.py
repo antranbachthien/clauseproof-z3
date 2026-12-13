@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import os
+import random
+import re
 import time
 from typing import Any
 
@@ -10,8 +12,62 @@ from google import genai
 from google.genai import types
 from pydantic import ValidationError
 
-from src.config import GEMINI_API_KEY, MODEL_NAME
+from src.config import (
+    FALLBACK_MODEL_NAME,
+    GEMINI_API_KEY,
+    LLM_MAX_TRANSIENT_RETRIES,
+    LLM_RETRY_BASE_DELAY_SEC,
+    MODEL_NAME,
+    resolve_default_fallback_model,
+)
 from src.schemas import TenancyContractIR
+
+
+_PERMANENT_STATUS_CODES = {400, 401, 403, 404}
+_TRANSIENT_STATUS_CODES = {429, 500, 502, 503, 504}
+_PERMANENT_CODE_RE = re.compile(r"\b(?:400|401|403)\b")
+_PERMANENT_KEYWORDS = (
+    "INVALID_ARGUMENT",
+    "API_KEY_INVALID",
+    "INVALID API KEY",
+    "PERMISSION_DENIED",
+    "UNAUTHENTICATED",
+)
+_TRANSIENT_KEYWORDS = (
+    "503",
+    "UNAVAILABLE",
+    "429",
+    "RESOURCE_EXHAUSTED",
+    "500",
+    "INTERNAL",
+    "TIMEOUT",
+    "TIMED OUT",
+    "CONNECTION RESET",
+    "TEMPORARILY UNAVAILABLE",
+    "OVERLOADED",
+)
+
+
+def _is_transient_error(exc: Exception) -> bool:
+    """Return True only for transient API/network errors; fail fast on permanent client errors."""
+    status_code = getattr(exc, "code", None)
+    if status_code is None:
+        status_code = getattr(exc, "status_code", None)
+
+    if status_code in _PERMANENT_STATUS_CODES:
+        return False
+
+    msg_upper = str(exc).upper()
+    if any(kw in msg_upper for kw in _PERMANENT_KEYWORDS) or _PERMANENT_CODE_RE.search(msg_upper):
+        return False
+
+    if isinstance(exc, (TimeoutError, ConnectionError)):
+        return True
+    if status_code in _TRANSIENT_STATUS_CODES:
+        return True
+    if any(kw in msg_upper for kw in _TRANSIENT_KEYWORDS):
+        return True
+    return False
 
 
 class LLMClientError(Exception):
@@ -25,12 +81,39 @@ class GeminiLLMClient:
         self,
         api_key: str | None = None,
         model_name: str | None = None,
+        fallback_model_name: str | None = None,
         temperature: float = 0.0,
+        max_transient_retries: int | None = None,
+        retry_base_delay_sec: float | None = None,
         client: Any | None = None,
     ) -> None:
         resolved_model = model_name or os.getenv("MODEL_NAME") or MODEL_NAME
         self.model_name: str = resolved_model
+
+        if fallback_model_name is not None:
+            raw_fallback = fallback_model_name.strip()
+        elif os.getenv("FALLBACK_MODEL_NAME") is not None:
+            raw_fallback = os.getenv("FALLBACK_MODEL_NAME", "").strip()
+        elif self.model_name == MODEL_NAME:
+            raw_fallback = FALLBACK_MODEL_NAME.strip()
+        else:
+            raw_fallback = resolve_default_fallback_model(self.model_name)
+
+        self.fallback_model_name: str | None = (
+            raw_fallback if (raw_fallback and raw_fallback != self.model_name) else None
+        )
+        self.last_used_model: str = self.model_name
         self.temperature: float = float(temperature)
+        self.max_transient_retries: int = (
+            LLM_MAX_TRANSIENT_RETRIES
+            if max_transient_retries is None
+            else max(0, int(max_transient_retries))
+        )
+        self.retry_base_delay_sec: float = (
+            LLM_RETRY_BASE_DELAY_SEC
+            if retry_base_delay_sec is None
+            else max(0.0, float(retry_base_delay_sec))
+        )
 
         if client is not None:
             self._client = client
@@ -59,6 +142,54 @@ class GeminiLLMClient:
         candidate_tokens = getattr(meta, "candidates_token_count", 0)
         return int(prompt_tokens or 0), int(candidate_tokens or 0)
 
+    def _call_generate_content(
+        self,
+        model_name: str,
+        contents: str,
+        config: types.GenerateContentConfig,
+    ) -> Any:
+        """Invoke generate_content with exponential backoff + jitter for transient errors."""
+        for attempt in range(self.max_transient_retries + 1):
+            try:
+                return self._client.models.generate_content(
+                    model=model_name,
+                    contents=contents,
+                    config=config,
+                )
+            except Exception as exc:
+                if _is_transient_error(exc) and attempt < self.max_transient_retries:
+                    base_delay = min(self.retry_base_delay_sec * (2**attempt), 6.0)
+                    jitter = random.uniform(0.0, 0.25)
+                    time.sleep(base_delay + jitter)
+                    continue
+                raise
+
+    def _generate_with_fallback(
+        self,
+        contents: str,
+        config: types.GenerateContentConfig,
+        error_prefix: str,
+    ) -> Any:
+        """Call primary model with transient retries, falling back on persistent 503/429."""
+        try:
+            response = self._call_generate_content(self.model_name, contents, config)
+            self.last_used_model = self.model_name
+            return response
+        except Exception as primary_exc:
+            if _is_transient_error(primary_exc) and self.fallback_model_name:
+                try:
+                    response = self._call_generate_content(
+                        self.fallback_model_name, contents, config
+                    )
+                    self.last_used_model = self.fallback_model_name
+                    return response
+                except Exception as fallback_exc:
+                    raise LLMClientError(
+                        f"{error_prefix} on primary '{self.model_name}' ({primary_exc}) "
+                        f"and fallback '{self.fallback_model_name}' ({fallback_exc})"
+                    ) from fallback_exc
+            raise LLMClientError(f"{error_prefix}: {primary_exc}") from primary_exc
+
     def extract_structured_ir(
         self,
         system_prompt: str,
@@ -82,14 +213,14 @@ class GeminiLLMClient:
         for attempt in range(max_retries + 1):
             t_start = time.perf_counter()
             try:
-                response = self._client.models.generate_content(
-                    model=self.model_name,
+                response = self._generate_with_fallback(
                     contents=current_prompt,
                     config=config,
+                    error_prefix="Gemini API call failed",
                 )
-            except Exception as exc:
+            except LLMClientError:
                 total_latency_ms += (time.perf_counter() - t_start) * 1000.0
-                raise LLMClientError(f"Gemini API call failed: {exc}") from exc
+                raise
 
             total_latency_ms += (time.perf_counter() - t_start) * 1000.0
             in_tok, out_tok = self._extract_usage(response)
@@ -139,14 +270,11 @@ class GeminiLLMClient:
         )
 
         t_start = time.perf_counter()
-        try:
-            response = self._client.models.generate_content(
-                model=self.model_name,
-                contents=user_prompt,
-                config=config,
-            )
-        except Exception as exc:
-            raise LLMClientError(f"Gemini text generation failed: {exc}") from exc
+        response = self._generate_with_fallback(
+            contents=user_prompt,
+            config=config,
+            error_prefix="Gemini text generation failed",
+        )
 
         latency_ms = round((time.perf_counter() - t_start) * 1000.0, 2)
         in_tok, out_tok = self._extract_usage(response)

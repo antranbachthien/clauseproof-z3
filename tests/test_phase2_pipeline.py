@@ -8,6 +8,7 @@ from typing import List
 
 import pytest
 
+from src.config import resolve_default_fallback_model
 from src.formalizer import formalize_contract
 from src.llm_client import GeminiLLMClient, LLMClientError
 from src.pdf_parser import (
@@ -491,3 +492,148 @@ def test_end_to_end_pipeline_and_redline_email_with_mocked_llm() -> None:
     )
     assert "Subject: Proposed Clarifications" in fallback_email
     assert "[PERSON_1]" in fallback_email
+
+
+def test_llm_client_transient_503_backoff_retry_succeeds(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Two consecutive 503 UNAVAILABLE errors recover transparently via exponential backoff."""
+    sleep_calls: List[float] = []
+    monkeypatch.setattr("src.llm_client.time.sleep", lambda sec: sleep_calls.append(sec))
+    monkeypatch.setattr("src.llm_client.random.uniform", lambda _a, _b: 0.1)
+
+    fake_sdk = _FakeGenAIClient(
+        [
+            RuntimeError("503 UNAVAILABLE: high demand"),
+            RuntimeError("503 UNAVAILABLE: temporary overload"),
+            _make_response(_sample_3_ir().model_dump_json(), prompt_tokens=120, candidate_tokens=60),
+        ]
+    )
+    llm_client = GeminiLLMClient(
+        model_name="gemini-3.5-flash-lite",
+        max_transient_retries=3,
+        retry_base_delay_sec=1.5,
+        client=fake_sdk,
+    )
+
+    ir, in_tok, out_tok, _ = llm_client.extract_structured_ir("sys", "usr")
+    assert isinstance(ir, TenancyContractIR)
+    assert in_tok == 120
+    assert out_tok == 60
+    assert len(fake_sdk.models.calls) == 3
+    assert [c["model"] for c in fake_sdk.models.calls] == [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite",
+    ]
+    assert llm_client.last_used_model == "gemini-3.5-flash-lite"
+    assert sleep_calls == [1.6, 3.1]
+
+
+def test_llm_client_persistent_503_falls_back_to_secondary_model(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Exhausting transient retries on primary automatically falls back to fallback_model_name."""
+    sleep_calls: List[float] = []
+    monkeypatch.setattr("src.llm_client.time.sleep", lambda sec: sleep_calls.append(sec))
+    monkeypatch.setattr("src.llm_client.random.uniform", lambda _a, _b: 0.0)
+    monkeypatch.delenv("FALLBACK_MODEL_NAME", raising=False)
+
+    assert resolve_default_fallback_model("gemini-3.5-flash-lite") == "gemini-4-hydrogen"
+    assert resolve_default_fallback_model("gemini-4-hydrogen") == "gemini-3.5-flash-lite"
+
+    fake_sdk = _FakeGenAIClient(
+        [
+            RuntimeError("503 UNAVAILABLE"),
+            RuntimeError("503 UNAVAILABLE"),
+            RuntimeError("503 UNAVAILABLE"),
+            _make_response(_sample_3_ir().model_dump_json(), prompt_tokens=200, candidate_tokens=80),
+        ]
+    )
+    llm_client = GeminiLLMClient(
+        model_name="gemini-3.5-flash-lite",
+        max_transient_retries=2,
+        retry_base_delay_sec=1.5,
+        client=fake_sdk,
+    )
+
+    ir, in_tok, out_tok, _ = llm_client.extract_structured_ir("sys", "usr")
+    assert isinstance(ir, TenancyContractIR)
+    assert in_tok == 200
+    assert out_tok == 80
+    assert [c["model"] for c in fake_sdk.models.calls] == [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite",
+        "gemini-4-hydrogen",
+    ]
+    assert llm_client.last_used_model == "gemini-4-hydrogen"
+    assert len(sleep_calls) == 2
+
+    # Also verify generate_text() falls back cleanly on persistent 429 RESOURCE_EXHAUSTED
+    fake_text_sdk = _FakeGenAIClient(
+        [
+            RuntimeError("429 RESOURCE_EXHAUSTED"),
+            RuntimeError("429 RESOURCE_EXHAUSTED"),
+            _make_response("Polished email text", prompt_tokens=50, candidate_tokens=25),
+        ]
+    )
+    text_client = GeminiLLMClient(
+        model_name="gemini-4-hydrogen",
+        max_transient_retries=1,
+        retry_base_delay_sec=1.5,
+        client=fake_text_sdk,
+    )
+    text_out, _, _, _ = text_client.generate_text("sys", "usr")
+    assert text_out == "Polished email text"
+    assert [c["model"] for c in fake_text_sdk.models.calls] == [
+        "gemini-4-hydrogen",
+        "gemini-4-hydrogen",
+        "gemini-3.5-flash-lite",
+    ]
+    assert text_client.last_used_model == "gemini-3.5-flash-lite"
+
+
+def test_llm_client_400_invalid_argument_fails_fast_without_retry_or_fallback(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Permanent 400 INVALID_ARGUMENT fails immediately with 0 retries and 0 fallback calls."""
+    sleep_calls: List[float] = []
+    monkeypatch.setattr("src.llm_client.time.sleep", lambda sec: sleep_calls.append(sec))
+
+    fake_sdk = _FakeGenAIClient(
+        [
+            RuntimeError("400 INVALID_ARGUMENT: malformed schema or request"),
+            _make_response(_sample_3_ir().model_dump_json()),
+        ]
+    )
+    llm_client = GeminiLLMClient(
+        model_name="gemini-3.5-flash-lite",
+        fallback_model_name="gemini-4-hydrogen",
+        max_transient_retries=3,
+        client=fake_sdk,
+    )
+
+    with pytest.raises(LLMClientError, match="400 INVALID_ARGUMENT"):
+        llm_client.extract_structured_ir("sys", "usr")
+
+    assert len(fake_sdk.models.calls) == 1
+    assert sleep_calls == []
+
+    fake_text_sdk = _FakeGenAIClient(
+        [
+            RuntimeError("400 INVALID_ARGUMENT: bad prompt"),
+            _make_response("Should not reach"),
+        ]
+    )
+    text_client = GeminiLLMClient(
+        model_name="gemini-3.5-flash-lite",
+        fallback_model_name="gemini-4-hydrogen",
+        max_transient_retries=3,
+        client=fake_text_sdk,
+    )
+    with pytest.raises(LLMClientError, match="400 INVALID_ARGUMENT"):
+        text_client.generate_text("sys", "usr")
+
+    assert len(fake_text_sdk.models.calls) == 1
+    assert sleep_calls == []

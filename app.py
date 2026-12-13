@@ -97,6 +97,32 @@ _CARD_CSS = """
     padding: 0.85rem 1rem;
     margin-bottom: 0.75rem;
 }
+.cp-telemetry-box {
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 0.5rem;
+    padding: 0.45rem 0.75rem;
+    background: rgba(148, 163, 184, 0.05);
+}
+.cp-telemetry-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.86rem;
+    padding: 0.32rem 0;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+}
+.cp-telemetry-row:last-child {
+    border-bottom: none;
+}
+.cp-telemetry-label {
+    opacity: 0.82;
+}
+.cp-telemetry-val {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
 </style>
 """
 
@@ -112,6 +138,7 @@ def _init_session_state() -> None:
         "redline_email": "",
         "redline_email_version": 0,
         "model_name": MODEL_NAME,
+        "used_fallback_model": False,
         "pipeline_error": None,
     }
     for key, value in defaults.items():
@@ -325,7 +352,10 @@ def _execute_verification_pipeline(
             st.session_state["redline_email_version"] = (
                 int(st.session_state.get("redline_email_version", 0)) + 1
             )
-            st.session_state["model_name"] = llm_client.model_name
+            st.session_state["model_name"] = llm_client.last_used_model
+            st.session_state["used_fallback_model"] = (
+                llm_client.last_used_model != llm_client.model_name
+            )
             st.session_state["rehydrate_pii_toggle"] = False
 
             status.update(label="Verification complete!", state="complete", expanded=False)
@@ -398,16 +428,39 @@ def _render_sidebar() -> None:
             st.divider()
             st.subheader("Run Telemetry")
             masked_count = len(pii_result.entities_masked) if pii_result is not None else 0
-            st.markdown(f"**Model:** `{st.session_state.get('model_name', MODEL_NAME)}`")
-            t_col1, t_col2 = st.columns(2)
-            t_col1.metric("PII Masked", masked_count)
-            t_col2.metric("Z3 Solve", f"{report.z3_solve_time_ms:.2f} ms")
-            t_col3, t_col4 = st.columns(2)
-            t_col3.metric(
-                "Tokens (In/Out)",
-                f"{report.llm_input_tokens:,} / {report.llm_output_tokens:,}",
+            model_display = html.escape(str(st.session_state.get("model_name", MODEL_NAME)))
+            used_fallback = bool(st.session_state.get("used_fallback_model", False))
+            fallback_badge = " (Fallback)" if used_fallback else ""
+            tokens_display = f"{report.llm_input_tokens:,} / {report.llm_output_tokens:,}"
+            llm_latency_display = f"{report.llm_latency_ms:,.0f} ms"
+            z3_solve_display = f"{report.z3_solve_time_ms:.2f} ms"
+            st.markdown(
+                f"""
+                <div class="cp-telemetry-box">
+                    <div class="cp-telemetry-row">
+                        <span class="cp-telemetry-label">Model</span>
+                        <span class="cp-telemetry-val"><code>{model_display}</code>{fallback_badge}</span>
+                    </div>
+                    <div class="cp-telemetry-row">
+                        <span class="cp-telemetry-label">PII Masked</span>
+                        <span class="cp-telemetry-val">{masked_count} entities</span>
+                    </div>
+                    <div class="cp-telemetry-row">
+                        <span class="cp-telemetry-label">Tokens (In / Out)</span>
+                        <span class="cp-telemetry-val">{tokens_display}</span>
+                    </div>
+                    <div class="cp-telemetry-row">
+                        <span class="cp-telemetry-label">LLM Latency</span>
+                        <span class="cp-telemetry-val">{llm_latency_display}</span>
+                    </div>
+                    <div class="cp-telemetry-row">
+                        <span class="cp-telemetry-label">Z3 Solve Time</span>
+                        <span class="cp-telemetry-val">{z3_solve_display}</span>
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
             )
-            t_col4.metric("LLM Latency", f"{report.llm_latency_ms:,.1f} ms")
 
         st.divider()
         st.caption(
