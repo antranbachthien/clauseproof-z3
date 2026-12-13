@@ -1,0 +1,453 @@
+"""Comprehensive unit tests for Layer 3 Deterministic Z3 Engine (Modes A, B, and C)."""
+
+import z3
+
+from src.schemas import (
+    ClauseRef,
+    ExitRuleClause,
+    LatePaymentClause,
+    RenewalClause,
+    TenancyContractIR,
+    TermClause,
+)
+from src.z3_engine import (
+    detect_conflicts,
+    simulate_what_if,
+    verify_contract,
+    z3_real_to_float,
+)
+
+
+def _ref(cid: str, page: int = 1, quote: str = "sample quote") -> ClauseRef:
+    return ClauseRef(clause_id=cid, page_number=page, quote=quote)
+
+
+def _base_term(rent: float = 15000.0, duration: int = 12, deposit_months: float = 2.0) -> TermClause:
+    return TermClause(
+        ref=_ref("Clause 1.1", 1, f"Term {duration} months at HKD {rent}/month"),
+        lease_duration_months=duration,
+        monthly_rent=rent,
+        currency="HKD",
+        security_deposit_months=deposit_months,
+    )
+
+
+def test_conflict_lock_in_vs_break_clause() -> None:
+    ir = TenancyContractIR(
+        contract_title="Lock-in vs Break Test",
+        terms=[_base_term()],
+        exit_rules=[
+            ExitRuleClause(
+                ref=_ref("Clause 4.1", 2, "No termination permitted before month 12."),
+                rule_type="lock_in",
+                applies_before_month=12,
+                allow_termination=False,
+            ),
+            ExitRuleClause(
+                ref=_ref("Clause 4.2", 2, "Tenant may break lease from month 6."),
+                rule_type="break_clause",
+                applies_from_month=6,
+                allow_termination=True,
+                required_notice_days=30,
+            ),
+        ],
+    )
+    conflicts = detect_conflicts(ir)
+    assert len(conflicts) == 1
+    c = conflicts[0]
+    assert c.conflict_type == "LOCK_IN_VS_BREAK_CLAUSE"
+    assert c.severity == "CRITICAL"
+    assert len(c.unsat_core_labels) == 2
+    assert {ref.clause_id for ref in c.involved_clauses} == {"Clause 4.1", "Clause 4.2"}
+    assert "UNSAT" in c.z3_formal_proof
+
+
+def test_conflict_deposit_refund_vs_forfeiture() -> None:
+    ir = TenancyContractIR(
+        contract_title="Deposit Refund vs Forfeiture Test",
+        terms=[_base_term()],
+        exit_rules=[
+            ExitRuleClause(
+                ref=_ref("Clause 5.1", 2, "Security deposit is fully refundable upon notice."),
+                rule_type="break_clause",
+                applies_from_month=6,
+                allow_termination=True,
+                deposit_refundable_if_conditions_met=True,
+            ),
+            ExitRuleClause(
+                ref=_ref("Addendum A", 4, "Early termination forfeits 100% of deposit."),
+                rule_type="deposit_forfeiture",
+                applies_before_month=12,
+                forfeit_deposit_ratio=1.0,
+            ),
+        ],
+    )
+    conflicts = detect_conflicts(ir)
+    assert len(conflicts) == 1
+    c = conflicts[0]
+    assert c.conflict_type == "DEPOSIT_REFUND_VS_FORFEITURE"
+    assert len(c.unsat_core_labels) == 2
+    assert {ref.clause_id for ref in c.involved_clauses} == {"Clause 5.1", "Addendum A"}
+    assert "UNSAT" in c.z3_formal_proof
+
+
+def test_conflict_notice_period() -> None:
+    ir = TenancyContractIR(
+        contract_title="Notice Period Conflict Test",
+        terms=[_base_term()],
+        exit_rules=[
+            ExitRuleClause(
+                ref=_ref("Clause 4.2", 2, "Break clause requires 30 days notice."),
+                rule_type="break_clause",
+                applies_from_month=6,
+                allow_termination=True,
+                required_notice_days=30,
+            ),
+            ExitRuleClause(
+                ref=_ref("Addendum B", 5, "All terminations require 60 days notice."),
+                rule_type="early_exit_penalty",
+                applies_before_month=12,
+                required_notice_days=60,
+            ),
+        ],
+        renewal_rules=[
+            RenewalClause(
+                ref=_ref("Clause 8.1", 3, "Renewal opt-out notice is 30 days."),
+                auto_renew=True,
+                opt_out_notice_days=30,
+            ),
+            RenewalClause(
+                ref=_ref("Addendum C", 5, "Renewal opt-out notice is 90 days."),
+                auto_renew=True,
+                opt_out_notice_days=90,
+            ),
+        ],
+    )
+    conflicts = detect_conflicts(ir)
+    assert len(conflicts) == 2
+    assert all(c.conflict_type == "NOTICE_PERIOD_CONFLICT" for c in conflicts)
+    assert all(len(c.unsat_core_labels) == 2 for c in conflicts)
+    all_cids = {ref.clause_id for c in conflicts for ref in c.involved_clauses}
+    assert all_cids == {"Clause 4.2", "Addendum B", "Clause 8.1", "Addendum C"}
+
+
+def test_conflict_rent_escalation_cap_violation() -> None:
+    ir = TenancyContractIR(
+        contract_title="Rent Escalation Cap Violation Test",
+        terms=[_base_term()],
+        renewal_rules=[
+            RenewalClause(
+                ref=_ref("Clause 9.1", 3, "Rent increases 15% on renewal, capped at 10%."),
+                auto_renew=False,
+                rent_increase_percent=15.0,
+                max_legal_or_agreed_increase_percent=10.0,
+            )
+        ],
+    )
+    conflicts = detect_conflicts(ir)
+    assert len(conflicts) == 1
+    c = conflicts[0]
+    assert c.conflict_type == "RENT_ESCALATION_CAP_VIOLATION"
+    assert len(c.unsat_core_labels) == 2
+    assert [ref.clause_id for ref in c.involved_clauses] == ["Clause 9.1"]
+    assert "UNSAT" in c.z3_formal_proof
+
+
+def test_conflict_rent_escalation_cap_violation_cross_clause() -> None:
+    ir = TenancyContractIR(
+        contract_title="Cross-Clause Rent Escalation Cap Violation Test",
+        terms=[_base_term()],
+        renewal_rules=[
+            RenewalClause(
+                ref=_ref("Clause 9.1", 3, "Annual renewal increases rent by 15%."),
+                auto_renew=True,
+                rent_increase_percent=15.0,
+            ),
+            RenewalClause(
+                ref=_ref("Addendum B", 5, "Maximum agreed rent escalation is 10%."),
+                max_legal_or_agreed_increase_percent=10.0,
+            ),
+        ],
+    )
+    conflicts = detect_conflicts(ir)
+    assert len(conflicts) == 1
+    c = conflicts[0]
+    assert c.conflict_type == "RENT_ESCALATION_CAP_VIOLATION"
+    assert len(c.unsat_core_labels) == 2
+    assert {(ref.clause_id, ref.page_number) for ref in c.involved_clauses} == {
+        ("Clause 9.1", 3),
+        ("Addendum B", 5),
+    }
+    assert "UNSAT" in c.z3_formal_proof
+
+
+def test_conflict_late_fee_cap_violation() -> None:
+    # Sub-case A: Uncapped daily fee in Clause 6.1 exceeds separate cap in Addendum D
+    ir_cross = TenancyContractIR(
+        contract_title="Cross-Clause Late Fee Cap Violation Test",
+        terms=[_base_term()],
+        late_payment_rules=[
+            LatePaymentClause(
+                ref=_ref("Clause 6.1", 2, "HKD 500/day after 3 grace days."),
+                grace_period_days=3,
+                daily_late_fee_amount=500.0,
+            ),
+            LatePaymentClause(
+                ref=_ref("Addendum D", 5, "Total late fee shall not exceed HKD 3,000."),
+                max_late_fee_cap=3000.0,
+            ),
+        ],
+    )
+    conflicts_cross = detect_conflicts(ir_cross)
+    assert len(conflicts_cross) == 1
+    c_cross = conflicts_cross[0]
+    assert c_cross.conflict_type == "LATE_FEE_CAP_VIOLATION"
+    assert len(c_cross.unsat_core_labels) == 2
+    assert {ref.clause_id for ref in c_cross.involved_clauses} == {"Clause 6.1", "Addendum D"}
+    assert "UNSAT" in c_cross.z3_formal_proof
+
+    sim_cross = simulate_what_if(ir_cross, exit_month=12, notice_days=30, late_days=20)
+    assert sim_cross.has_conflicting_rules is True
+
+    # Sub-case B: Two separate clauses define contradictory caps
+    ir_caps = TenancyContractIR(
+        contract_title="Contradictory Late Fee Caps Test",
+        terms=[_base_term()],
+        late_payment_rules=[
+            LatePaymentClause(
+                ref=_ref("Clause 6.1", 2, "Late fees capped at HKD 2,000."),
+                max_late_fee_cap=2000.0,
+            ),
+            LatePaymentClause(
+                ref=_ref("Addendum E", 5, "Late fees capped at HKD 5,000."),
+                max_late_fee_cap=5000.0,
+            ),
+        ],
+    )
+    conflicts_caps = detect_conflicts(ir_caps)
+    assert len(conflicts_caps) == 1
+    c_caps = conflicts_caps[0]
+    assert c_caps.conflict_type == "LATE_FEE_CAP_VIOLATION"
+    assert len(c_caps.unsat_core_labels) == 2
+    assert {ref.clause_id for ref in c_caps.involved_clauses} == {"Clause 6.1", "Addendum E"}
+    assert "UNSAT" in c_caps.z3_formal_proof
+
+
+def test_single_self_capped_late_fee_no_conflict() -> None:
+    ir = TenancyContractIR(
+        contract_title="Valid Self-Capped Late Fee Contract",
+        terms=[_base_term()],
+        late_payment_rules=[
+            LatePaymentClause(
+                ref=_ref("Clause 6.1", 2, "HKD 500/day after 3 grace days, capped at HKD 3,000."),
+                grace_period_days=3,
+                daily_late_fee_amount=500.0,
+                max_late_fee_cap=3000.0,
+            )
+        ],
+    )
+    assert detect_conflicts(ir) == []
+    report = verify_contract(ir)
+    assert report.status == "VERIFIED_CLEAN"
+
+    sim = simulate_what_if(ir, exit_month=12, notice_days=30, late_days=20)
+    assert sim.late_fee == 3000.0
+    assert sim.has_conflicting_rules is False
+
+
+def test_clean_contract_verified_clean_zero_false_positives() -> None:
+    ir = TenancyContractIR(
+        contract_title="Fair Standard Residential Tenancy",
+        terms=[_base_term(rent=18000.0, duration=12, deposit_months=2.0)],
+        exit_rules=[
+            ExitRuleClause(
+                ref=_ref("Clause 4.1", 2, "Lock-in applies before Month 6."),
+                rule_type="lock_in",
+                applies_before_month=6,
+                allow_termination=False,
+            ),
+            ExitRuleClause(
+                ref=_ref("Clause 4.2", 2, "Break clause allowed from Month 6 with 30 days notice."),
+                rule_type="break_clause",
+                applies_from_month=6,
+                allow_termination=True,
+                required_notice_days=30,
+                penalty_in_rent_months=1.0,
+                deposit_refundable_if_conditions_met=True,
+            ),
+        ],
+        renewal_rules=[
+            RenewalClause(
+                ref=_ref("Clause 8.1", 3, "Optional renewal capped at 10%; agreed increase 5%."),
+                auto_renew=False,
+                opt_out_notice_days=30,
+                rent_increase_percent=5.0,
+                max_legal_or_agreed_increase_percent=10.0,
+            )
+        ],
+        late_payment_rules=[
+            LatePaymentClause(
+                ref=_ref("Clause 6.1", 2, "HKD 100/day after 5 grace days, max cap HKD 3,000."),
+                grace_period_days=5,
+                daily_late_fee_amount=100.0,
+                max_late_fee_cap=3000.0,
+            )
+        ],
+    )
+    report = verify_contract(ir)
+    assert report.status == "VERIFIED_CLEAN"
+    assert len(report.conflicts) == 0
+    assert len(report.worst_case_traps) == 0
+    assert len(report.ambiguous_clauses) == 0
+    assert report.z3_solve_time_ms >= 0.0
+
+
+def test_conflicting_contract_optimize_no_crash() -> None:
+    """Mode B Optimize MUST NOT crash when Mode A finds UNSAT conflicts."""
+    ir = TenancyContractIR(
+        contract_title="Conflicting Break & Forfeiture Lease",
+        terms=[_base_term(rent=15000.0, duration=12, deposit_months=2.0)],
+        exit_rules=[
+            ExitRuleClause(
+                ref=_ref("Clause 4.1", 2, "Lock-in for first 12 months."),
+                rule_type="lock_in",
+                applies_before_month=12,
+                allow_termination=False,
+            ),
+            ExitRuleClause(
+                ref=_ref("Clause 4.2", 2, "Break from month 6 with 1 month penalty and deposit refund."),
+                rule_type="break_clause",
+                applies_from_month=6,
+                allow_termination=True,
+                required_notice_days=30,
+                penalty_in_rent_months=1.0,
+                deposit_refundable_if_conditions_met=True,
+            ),
+            ExitRuleClause(
+                ref=_ref("Addendum A", 4, "Early exit before month 12 forfeits 100% of deposit."),
+                rule_type="deposit_forfeiture",
+                applies_before_month=12,
+                forfeit_deposit_ratio=1.0,
+            ),
+        ],
+    )
+
+    report = verify_contract(ir)
+    assert report.status == "CRITICAL_CONFLICT"
+    conflict_types = {c.conflict_type for c in report.conflicts}
+    assert "LOCK_IN_VS_BREAK_CLAUSE" in conflict_types
+    assert "DEPOSIT_REFUND_VS_FORFEITURE" in conflict_types
+
+    assert len(report.worst_case_traps) >= 1
+    trap = report.worst_case_traps[0]
+    assert isinstance(trap.calculated_loss, float)
+    # 1 month rent penalty (15,000) + 100% deposit forfeiture (30,000) = 45,000.0
+    assert trap.calculated_loss == 45000.0
+
+
+def test_ambiguous_clause_sets_warning_status() -> None:
+    ir = TenancyContractIR(
+        contract_title="Ambiguous Clause Contract",
+        terms=[_base_term()],
+        unverified_ambiguous_clauses=[
+            _ref("Clause 11.3", 4, "Landlord may charge reasonable administrative fees.")
+        ],
+    )
+    report = verify_contract(ir)
+    assert report.status == "FINANCIAL_TRAP_WARNING"
+    assert len(report.conflicts) == 0
+    assert len(report.ambiguous_clauses) == 1
+    assert report.ambiguous_clauses[0].clause_id == "Clause 11.3"
+
+
+def test_simulate_what_if_boundaries() -> None:
+    ir = TenancyContractIR(
+        contract_title="What-If Boundary Contract",
+        terms=[_base_term(rent=15000.0, duration=12, deposit_months=2.0)],
+        exit_rules=[
+            ExitRuleClause(
+                ref=_ref("Clause 4.1", 2, "Lock-in before month 6."),
+                rule_type="lock_in",
+                applies_before_month=6,
+                allow_termination=False,
+            ),
+            ExitRuleClause(
+                ref=_ref("Clause 4.2", 2, "Break clause from month 6 with 30 days notice & 1m penalty."),
+                rule_type="break_clause",
+                applies_from_month=6,
+                allow_termination=True,
+                required_notice_days=30,
+                penalty_in_rent_months=1.0,
+            ),
+            ExitRuleClause(
+                ref=_ref("Clause 5.2", 3, "Exit before month 12 forfeits 50% deposit."),
+                rule_type="deposit_forfeiture",
+                applies_before_month=12,
+                forfeit_deposit_ratio=0.5,
+            ),
+        ],
+        late_payment_rules=[
+            LatePaymentClause(
+                ref=_ref("Clause 6.1", 3, "HKD 200/day after 3 grace days, cap HKD 2,000."),
+                grace_period_days=3,
+                daily_late_fee_amount=200.0,
+                max_late_fee_cap=2000.0,
+            )
+        ],
+    )
+
+    # Month 3: blocked by lock-in, 50% deposit forfeited, 3 days late (within grace -> 0 fee)
+    res_lock = simulate_what_if(ir, exit_month=3, notice_days=30, late_days=3)
+    assert res_lock.can_terminate_legally is False
+    assert res_lock.initial_deposit == 30000.0
+    assert res_lock.early_exit_penalty == 0.0
+    assert res_lock.forfeited_deposit == 15000.0
+    assert res_lock.late_fee == 0.0
+    assert res_lock.net_deposit_refund == 15000.0
+    assert res_lock.total_financial_loss == 15000.0
+
+    # Month 6 with 30d notice & 10d late: break clause active, 10-3=7 days -> 1400 late fee
+    res_break = simulate_what_if(ir, exit_month=6, notice_days=30, late_days=10)
+    assert res_break.can_terminate_legally is True
+    assert res_break.early_exit_penalty == 15000.0
+    assert res_break.forfeited_deposit == 15000.0
+    assert res_break.late_fee == 1400.0
+    assert res_break.net_deposit_refund == 15000.0
+    assert res_break.total_financial_loss == 31400.0
+
+    # Month 6 with insufficient notice (10d < 30d required) cannot terminate legally
+    res_short_notice = simulate_what_if(ir, exit_month=6, notice_days=10, late_days=0)
+    assert res_short_notice.can_terminate_legally is False
+
+    # Month 12 with 20d late: lease end, no early exit penalty/forfeit, late fee capped at 2000
+    res_end = simulate_what_if(ir, exit_month=12, notice_days=30, late_days=20)
+    assert res_end.can_terminate_legally is True
+    assert res_end.has_conflicting_rules is False
+    assert res_end.early_exit_penalty == 0.0
+    assert res_end.forfeited_deposit == 0.0
+    assert res_end.late_fee == 2000.0
+    assert res_end.net_deposit_refund == 30000.0
+    assert res_end.total_financial_loss == 2000.0
+
+
+def test_missing_optional_fields_handled_safely() -> None:
+    ir = TenancyContractIR(contract_title="Minimal Incomplete Contract")
+    report = verify_contract(ir)
+    assert report.status == "VERIFIED_CLEAN"
+    assert report.conflicts == []
+    assert report.worst_case_traps == []
+
+    sim = simulate_what_if(ir, exit_month=6, notice_days=0, late_days=5)
+    assert sim.initial_deposit == 0.0
+    assert sim.total_financial_loss == 0.0
+
+
+def test_z3_real_to_float_variants() -> None:
+    s = z3.Solver()
+    x = z3.Real("x")
+    y = z3.Int("y")
+    s.add(x == z3.RealVal("3/2"), y == 7)
+    assert s.check() == z3.sat
+    m = s.model()
+    assert z3_real_to_float(m.eval(x, model_completion=True)) == 1.5
+    assert z3_real_to_float(m.eval(y, model_completion=True)) == 7.0

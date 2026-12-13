@@ -1,0 +1,9 @@
+pydantic>=2.0
+z3-solver
+pytest
+streamlit
+pymupdf
+google-genai
+pandas
+plotly
+python-dotenv
