@@ -18,9 +18,9 @@ Try the deployed interactive application directly in your browser:
 👉 **[Launch ClauseProof on Streamlit Community Cloud](https://clauseproof-z3-dx9pkbno5z5tfpz5uqzwy4.streamlit.app/)**
 
 **3-Step Quick Walkthrough:**
-1. **Pick a Preloaded Sample (or Upload `.pdf`/`.txt`):** In the left sidebar, select one of the 3 built-in Hong Kong tenancy samples (`Sample 1: Conflicting Break Clause & Deposit Trap`, `Sample 2: Hidden Auto-Renewal & Uncapped Late Fee`, or `Sample 3: Clean Fair Standard Lease`).
-2. **Click `Verify Contract with Z3`:** Watch the 4-layer pipeline mask all PII locally, formalize clauses via Gemini (`gemini-4-hydrogen` primary, `gemini-3.5-flash-lite` fallback), and prove `UNSAT` conflicts + worst-case financial exposure via Z3.
-3. **Explore All 4 Tabs:** Inspect proof cards (`1. Risk Report`), drag interactive sliders at `0` LLM tokens (`2. What-If Financial Simulator`), verify zero PII leakage (`3. Privacy & Formal Audit Trail`), and toggle local-only PII restoration on the negotiation draft (`4. Redline Negotiation Drafter`).
+1. **Pick a Preloaded Sample (or Upload `.pdf`/`.txt`):** Use the Quick-Start Sample cards right on the main canvas (`Verify Sample 1`, `Verify Sample 2`, `Verify Sample 3`) or choose a sample / upload your own file in the left sidebar (`Sample 1: Conflicting Break Clause & Deposit Trap`, `Sample 2: Hidden Auto-Renewal & Uncapped Late Fee`, or `Sample 3: Clean Fair Standard Lease`).
+2. **Run 4-Layer Verification (`Verify Contract with Z3`):** Watch the pipeline mask all PII locally, formalize clauses via Gemini (`gemini-4-hydrogen` primary, `gemini-3.5-flash-lite` fallback), and prove `UNSAT` conflicts + worst-case financial exposure via Z3.
+3. **Explore All 4 Tabs:** Inspect proof cards (`Risk Report`), drag interactive sliders at `0` LLM tokens (`What-If Simulator`), verify zero PII leakage (`Privacy & Audit Trail`), and toggle local-only PII restoration on the negotiation draft (`Redline Drafter`).
 
 ---
 
@@ -116,7 +116,7 @@ streamlit run app.py
    MODEL_NAME = "gemini-4-hydrogen"
    FALLBACK_MODEL_NAME = "gemini-3.5-flash-lite"
    ```
-4. Deploy — `.streamlit/config.toml` automatically configures headless server mode and the dark UI theme.
+4. Deploy — `.streamlit/config.toml` automatically configures headless server mode and the Light Editorial LegalTech UI theme.
 
 ---
 
