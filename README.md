@@ -2,7 +2,7 @@
 
 **Neuro-Symbolic Residential Tenancy Verifier — Zero-PII-Leakage, Formal UNSAT Proofs, and 0-Token What-If Simulation**
 
-> **Live Demo:** `[Streamlit Community Cloud Demo Link — Coming Soon / Deploy via Step-by-Step Guide Below]`
+> **Live Demo:** https://clauseproof-z3-dx9pkbno5z5tfpz5uqzwy4.streamlit.app/
 
 ClauseProof is a Neuro-Symbolic AI agent built for the **Hong Kong AI Agents Challenge** that audits multi-page English residential tenancy agreements by strictly separating **natural-language formalization (Gemini)** from **mathematical & logical verification (Z3 SMT Solver)**. Instead of asking an LLM to eyeball arithmetic and risk hallucinating penalties or leaking sensitive tenant data, ClauseProof masks all personal identifiers locally before any cloud call, extracts a strict citation-backed Intermediate Representation (`TenancyContractIR`), proves cross-page clause contradictions with formal Z3 `UNSAT` cores, synthesizes worst-case financial exposure via `z3.Optimize()`, and powers an instant `<1 ms`, `0-token` What-If simulator and redline email drafter.
 
