@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -303,6 +304,27 @@ def _render_clause_quotes(citations: list[dict]) -> None:
         )
 
 
+def _resolve_runtime_secret(key: str, override: str = "") -> str | None:
+    """Resolve runtime config/secret by priority: sidebar override -> env -> st.secrets -> None."""
+    cleaned_override = (override or "").strip()
+    if cleaned_override:
+        return cleaned_override
+
+    env_val = (os.getenv(key) or "").strip()
+    if env_val:
+        return env_val
+
+    try:
+        if key in st.secrets:
+            secret_val = str(st.secrets.get(key, "") or "").strip()
+            if secret_val:
+                return secret_val
+    except Exception:
+        pass
+
+    return None
+
+
 def _execute_verification_pipeline(
     uploaded_file: Any,
     selected_sample: str,
@@ -322,8 +344,14 @@ def _execute_verification_pipeline(
             status.write(
                 "Layer 2: Gemini Formalizer — Extracting structured TenancyContractIR from masked payload..."
             )
-            cleaned_key = api_key_override.strip() or None
-            llm_client = GeminiLLMClient(api_key=cleaned_key)
+            resolved_key = _resolve_runtime_secret("GEMINI_API_KEY", api_key_override)
+            resolved_model = _resolve_runtime_secret("MODEL_NAME")
+            resolved_fallback = _resolve_runtime_secret("FALLBACK_MODEL_NAME")
+            llm_client = GeminiLLMClient(
+                api_key=resolved_key,
+                model_name=resolved_model,
+                fallback_model_name=resolved_fallback,
+            )
             ir, llm_metrics = extract_contract_ir(pii_result=pii_result, llm_client=llm_client)
 
             status.write(
@@ -770,7 +798,11 @@ def _render_redline_tab(
         if use_llm_polish:
             try:
                 override = str(st.session_state.get("api_key_override", "") or "").strip()
-                email_client = GeminiLLMClient(api_key=override or None)
+                email_client = GeminiLLMClient(
+                    api_key=_resolve_runtime_secret("GEMINI_API_KEY", override),
+                    model_name=_resolve_runtime_secret("MODEL_NAME"),
+                    fallback_model_name=_resolve_runtime_secret("FALLBACK_MODEL_NAME"),
+                )
             except (LLMClientError, Exception):
                 st.warning(
                     "Gemini polishing unavailable (missing/invalid API key or API error); "

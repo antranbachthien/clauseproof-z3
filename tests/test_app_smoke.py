@@ -12,6 +12,7 @@ from streamlit.testing.v1 import AppTest
 
 from app import (
     SAMPLE_CONTRACTS,
+    _resolve_runtime_secret,
     build_audit_report_json,
     build_what_if_chart,
 )
@@ -208,3 +209,25 @@ def test_missing_api_key_shows_clean_error_not_traceback(
     assert len(at.error) >= 1
     combined_errors = " ".join(err.value for err in at.error)
     assert "GEMINI_API_KEY" in combined_errors or "LLM formalization failed" in combined_errors
+
+
+def test_runtime_secret_fallback_order(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Verify sidebar override > env > st.secrets > None fallback order without crashing."""
+    import streamlit as st
+
+    monkeypatch.setattr(st, "secrets", {"GEMINI_API_KEY": "secret-from-cloud"})
+    monkeypatch.setenv("GEMINI_API_KEY", "secret-from-env")
+    assert _resolve_runtime_secret("GEMINI_API_KEY", "secret-from-ui") == "secret-from-ui"
+    assert _resolve_runtime_secret("GEMINI_API_KEY", "") == "secret-from-env"
+
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    assert _resolve_runtime_secret("GEMINI_API_KEY", "") == "secret-from-cloud"
+
+    monkeypatch.setattr(st, "secrets", {})
+    assert _resolve_runtime_secret("GEMINI_API_KEY", "") is None
+
+    def _broken_secrets() -> dict:
+        raise FileNotFoundError("No secrets.toml")
+
+    monkeypatch.setattr(st, "secrets", property(lambda _self: _broken_secrets()))
+    assert _resolve_runtime_secret("GEMINI_API_KEY", "") is None

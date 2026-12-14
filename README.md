@@ -54,7 +54,11 @@ Evaluated live on **10 diverse multi-page English residential tenancy agreements
 | **Average Z3 Verification Latency / Contract** | N/A | 268.338 ms |
 | **Average What-If Latency / Contract (3 Queries)** | 9,759.0 ms | 0.157 ms |
 
-> **Full Audit Logs:** See [`eval/results/benchmark_summary.md`](eval/results/benchmark_summary.md) and [`eval/results/benchmark_results.json`](eval/results/benchmark_results.json). Notably, Pure LLM hallucinated worst-case financial totals on 4/10 contracts (e.g., HKD 234,000 vs. HKD 54,000 on `C01`, HKD 50,000 vs. HKD 2,000 on `C07`), leaked all 100 PII entities to the cloud, and consumed 15,108 tokens (~9.76s/contract) just to answer 30 What-If queries—whereas ClauseProof leaked **0 PII entities** and solved all 30 What-If queries in **0.157 ms/contract** using **0 LLM tokens** (with its single miss on `C02` caused by an under-extracted 47-token Formalizer response on that run).
+### Error Analysis (Neural-to-Symbolic Translation Bottleneck)
+
+- Full audit logs are archived in [`eval/results/benchmark_summary.md`](eval/results/benchmark_summary.md) and [`eval/results/benchmark_results.json`](eval/results/benchmark_results.json).
+- **Root Cause of Single Miss:** ClauseProof's single miss (`9/10` status accuracy, `81.8%` conflict recall) occurred on **`C02_conflict_rent_cap_and_late_cap`**, where Layer 2 (`gemini-4-hydrogen` Formalizer) returned an under-extracted `47`-token `TenancyContractIR` JSON (leaving Z3 with empty clause lists to verify) — illustrating a *Neural-to-Symbolic Translation Bottleneck* rather than a solver error.
+- **Solver & Privacy Reliability:** Across all `9` properly formalized contracts, Layer 3 (Z3 SMT Engine) achieved **100% arithmetic exactness**, **100.0% conflict precision**, and **0.0% false positive rate** on clean contracts, while Pure LLM hallucinated worst-case financial exposure on `4/10` contracts (e.g., HKD 234,000 vs. HKD 54,000 on `C01`, HKD 50,000 vs. HKD 2,000 on `C07`), leaked **100 raw PII entities** (vs. **0** for ClauseProof), and consumed **15,108 tokens** / **9,759.0 ms** per contract for 30 What-If queries (vs. **0 tokens** / **0.157 ms** for ClauseProof).
 
 ---
 
@@ -97,6 +101,12 @@ streamlit run app.py
    FALLBACK_MODEL_NAME = "gemini-3.5-flash-lite"
    ```
 4. Deploy — `.streamlit/config.toml` automatically configures headless server mode and the dark UI theme.
+
+---
+
+## Future Roadmap (Domain Plugin Scalability)
+
+While this MVP focuses deeply on **English Residential Tenancy Agreements** (targeting high-impact pain points for students and renters in Hong Kong), the 4-layer Neuro-Symbolic architecture is domain-agnostic. Layer 1 (Local PII Shield), Layer 2 (Structured Formalizer + Pydantic Retry), and Layer 4 (Plain Explainer & Redline Drafter) can be reused unchanged to verify **Sales & Procurement**, **Employment**, or **Loan/Credit** contracts simply by plugging in a new **`(Pydantic Schema + Z3 Rule Pack)`** pair.
 
 ---
 

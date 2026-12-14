@@ -8,9 +8,29 @@ load_dotenv()
 
 PROJECT_ROOT: Path = Path(__file__).resolve().parent.parent
 
-LLM_PROVIDER: str = os.getenv("LLM_PROVIDER", "gemini")
-GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
-MODEL_NAME: str = os.getenv("MODEL_NAME", "gemini-3.5-flash-lite")
+
+def get_config_value(key: str, default: str = "") -> str:
+    """Resolve config value from environment/.env first, then Streamlit secrets, else default."""
+    env_val = os.getenv(key)
+    if env_val is not None and env_val.strip():
+        return env_val.strip()
+
+    try:
+        import streamlit as st  # local import so non-UI modules/tests remain lightweight
+
+        if key in st.secrets:
+            secret_val = str(st.secrets.get(key, "") or "").strip()
+            if secret_val:
+                return secret_val
+    except Exception:
+        pass
+
+    return default
+
+
+LLM_PROVIDER: str = get_config_value("LLM_PROVIDER", "gemini")
+GEMINI_API_KEY: str = get_config_value("GEMINI_API_KEY", "")
+MODEL_NAME: str = get_config_value("MODEL_NAME", "gemini-3.5-flash-lite")
 
 
 def resolve_default_fallback_model(primary_model: str) -> str:
@@ -21,11 +41,11 @@ def resolve_default_fallback_model(primary_model: str) -> str:
     return "gemini-4-hydrogen"
 
 
-FALLBACK_MODEL_NAME: str = os.getenv(
+FALLBACK_MODEL_NAME: str = get_config_value(
     "FALLBACK_MODEL_NAME", resolve_default_fallback_model(MODEL_NAME)
 )
-LLM_MAX_TRANSIENT_RETRIES: int = int(os.getenv("LLM_MAX_TRANSIENT_RETRIES", "3"))
-LLM_RETRY_BASE_DELAY_SEC: float = float(os.getenv("LLM_RETRY_BASE_DELAY_SEC", "1.5"))
+LLM_MAX_TRANSIENT_RETRIES: int = int(get_config_value("LLM_MAX_TRANSIENT_RETRIES", "3"))
+LLM_RETRY_BASE_DELAY_SEC: float = float(get_config_value("LLM_RETRY_BASE_DELAY_SEC", "1.5"))
 
 DEFAULT_CURRENCY: str = "HKD"
 DEFAULT_LEASE_DURATION_MONTHS: int = 12
