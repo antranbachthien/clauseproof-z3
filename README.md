@@ -1,10 +1,26 @@
 # ClauseProof (`clauseproof_z3`)
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Streamlit%20Cloud-FF4B4B?logo=streamlit&logoColor=white)](https://clauseproof-z3-dx9pkbno5z5tfpz5uqzwy4.streamlit.app/)
+[![GitHub Repo](https://img.shields.io/badge/GitHub-clauseproof--z3-181717?logo=github)](https://github.com/antranbachthien/clauseproof-z3)
+[![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Z3 SMT Solver](https://img.shields.io/badge/Formal%20Verification-Z3%20SMT-2563EB)](https://github.com/Z3Prover/z3)
+
 **Neuro-Symbolic Residential Tenancy Verifier — Zero-PII-Leakage, Formal UNSAT Proofs, and 0-Token What-If Simulation**
 
-> **Live Demo:** https://clauseproof-z3-dx9pkbno5z5tfpz5uqzwy4.streamlit.app/
-
 ClauseProof is a Neuro-Symbolic AI agent built for the **Hong Kong AI Agents Challenge** that audits multi-page English residential tenancy agreements by strictly separating **natural-language formalization (Gemini)** from **mathematical & logical verification (Z3 SMT Solver)**. Instead of asking an LLM to eyeball arithmetic and risk hallucinating penalties or leaking sensitive tenant data, ClauseProof masks all personal identifiers locally before any cloud call, extracts a strict citation-backed Intermediate Representation (`TenancyContractIR`), proves cross-page clause contradictions with formal Z3 `UNSAT` cores, synthesizes worst-case financial exposure via `z3.Optimize()`, and powers an instant `<1 ms`, `0-token` What-If simulator and redline email drafter.
+
+---
+
+## Live Demo
+
+Try the deployed interactive application directly in your browser:
+
+👉 **[Launch ClauseProof on Streamlit Community Cloud](https://clauseproof-z3-dx9pkbno5z5tfpz5uqzwy4.streamlit.app/)**
+
+**3-Step Quick Walkthrough:**
+1. **Pick a Preloaded Sample (or Upload `.pdf`/`.txt`):** In the left sidebar, select one of the 3 built-in Hong Kong tenancy samples (`Sample 1: Conflicting Break Clause & Deposit Trap`, `Sample 2: Hidden Auto-Renewal & Uncapped Late Fee`, or `Sample 3: Clean Fair Standard Lease`).
+2. **Click `Verify Contract with Z3`:** Watch the 4-layer pipeline mask all PII locally, formalize clauses via Gemini (`gemini-4-hydrogen` primary, `gemini-3.5-flash-lite` fallback), and prove `UNSAT` conflicts + worst-case financial exposure via Z3.
+3. **Explore All 4 Tabs:** Inspect proof cards (`1. Risk Report`), drag interactive sliders at `0` LLM tokens (`2. What-If Financial Simulator`), verify zero PII leakage (`3. Privacy & Formal Audit Trail`), and toggle local-only PII restoration on the negotiation draft (`4. Redline Negotiation Drafter`).
 
 ---
 
@@ -70,7 +86,7 @@ Evaluated live on **10 diverse multi-page English residential tenancy agreements
 python -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 Copy-Item .env.example .env
-# Edit .env and set GEMINI_API_KEY and MODEL_NAME=gemini-4-hydrogen
+# Edit .env and set GEMINI_API_KEY, MODEL_NAME=gemini-4-hydrogen, and FALLBACK_MODEL_NAME=gemini-3.5-flash-lite
 .venv\Scripts\python.exe -m pytest -v
 .venv\Scripts\python.exe -m streamlit run app.py
 ```
@@ -82,7 +98,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
-# Edit .env and set GEMINI_API_KEY and MODEL_NAME=gemini-4-hydrogen
+# Edit .env and set GEMINI_API_KEY, MODEL_NAME=gemini-4-hydrogen, and FALLBACK_MODEL_NAME=gemini-3.5-flash-lite
 pytest -v
 streamlit run app.py
 ```
@@ -106,7 +122,7 @@ streamlit run app.py
 
 ## Future Roadmap (Domain Plugin Scalability)
 
-While this MVP focuses deeply on **English Residential Tenancy Agreements** (targeting high-impact pain points for students and renters in Hong Kong), the 4-layer Neuro-Symbolic architecture is domain-agnostic. Layer 1 (Local PII Shield), Layer 2 (Structured Formalizer + Pydantic Retry), and Layer 4 (Plain Explainer & Redline Drafter) can be reused unchanged to verify **Sales & Procurement**, **Employment**, or **Loan/Credit** contracts simply by plugging in a new **`(Pydantic Schema + Z3 Rule Pack)`** pair.
+While this MVP focuses deeply on **English Residential Tenancy Agreements** (targeting high-impact pain points for students and renters in Hong Kong), the 4-layer Neuro-Symbolic architecture is domain-agnostic. Layer 1 (Local PII Shield), Layer 2 (Structured Formalizer + Pydantic Retry), and Layer 4 (Plain Explainer & Redline Drafter) can be reused unchanged to verify **Property Sales**, **Employment**, and **Loan / SaaS** contracts simply by plugging in a new modular **`(Pydantic Schema + Z3 Rule Pack)`** pair.
 
 ---
 
