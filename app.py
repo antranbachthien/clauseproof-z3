@@ -48,81 +48,836 @@ SAMPLE_CONTRACTS: dict[str, Path] = {
     ),
 }
 
-_CARD_CSS = """
+_SAMPLE_QUICK_META: list[dict[str, str]] = [
+    {
+        "label": "Sample 1: Conflicting Break Clause & Deposit Trap",
+        "badge": "CONFLICT SAMPLE",
+        "tone": "red",
+        "title": "Break Clause & Deposit Trap",
+        "desc": "Lock-in rule collides with break clause and 100% deposit forfeiture.",
+        "btn": "Verify Sample 1",
+        "key": "quick_verify_1",
+    },
+    {
+        "label": "Sample 2: Hidden Auto-Renewal & Uncapped Late Fee",
+        "badge": "TRAP SAMPLE",
+        "tone": "amber",
+        "title": "Renewal & Uncapped Late Fee",
+        "desc": "Silent renewal rent escalation paired with uncapped daily late fees.",
+        "btn": "Verify Sample 2",
+        "key": "quick_verify_2",
+    },
+    {
+        "label": "Sample 3: Clean Fair Standard Lease",
+        "badge": "CLEAN SAMPLE",
+        "tone": "green",
+        "title": "Clean Fair Standard Lease",
+        "desc": "Consistent notice rules, refundable deposit, and bounded late-fee caps.",
+        "btn": "Verify Sample 3",
+        "key": "quick_verify_3",
+    },
+]
+
+_THEME_CSS = """
 <style>
-.cp-card {
-    border-radius: 0.6rem;
-    padding: 1rem 1.15rem;
-    margin-bottom: 0.85rem;
-    border-left: 5px solid #64748b;
-    background: rgba(148, 163, 184, 0.08);
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+:root {
+    --bg-canvas: #F8F9FA;
+    --bg-surface: #FFFFFF;
+    --bg-sidebar: #F1F5F9;
+    --bg-subtle: #F8FAFC;
+    --border-hairline: #E5E7EB;
+    --border-strong: #CBD5E1;
+    --ink-primary: #0F172A;
+    --ink-secondary: #475569;
+    --ink-muted: #64748B;
+    --brand-navy: #1E3A8A;
+    --brand-navy-hover: #1E40AF;
+    --brand-navy-soft: #EFF6FF;
+    --brand-navy-border: #BFDBFE;
+    --red-ink: #B91C1C;
+    --red-bg: #FEF2F2;
+    --red-border: #FECACA;
+    --amber-ink: #B45309;
+    --amber-bg: #FFFBEB;
+    --amber-border: #FDE68A;
+    --green-ink: #047857;
+    --green-bg: #ECFDF5;
+    --green-border: #A7F3D0;
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 10px;
 }
-.cp-card-red {
-    border-left-color: #dc2626;
-    background: rgba(220, 38, 38, 0.08);
+
+html, body, [data-testid="stAppViewContainer"], .stApp {
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
-.cp-card-yellow {
-    border-left-color: #d97706;
-    background: rgba(217, 119, 6, 0.08);
+
+.stApp p,
+.stApp li,
+.stApp label,
+.stApp h1,
+.stApp h2,
+.stApp h3,
+.stApp h4,
+.stApp input,
+.stApp textarea,
+.stApp button {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
-.cp-card-blue {
-    border-left-color: #2563eb;
-    background: rgba(37, 99, 235, 0.08);
+
+[data-testid="stIconMaterial"],
+.material-symbols-rounded,
+.material-symbols-outlined,
+.material-icons {
+    font-family: 'Material Symbols Rounded', 'Material Symbols Outlined', 'Material Icons' !important;
 }
-.cp-card-green {
-    border-left-color: #16a34a;
-    background: rgba(22, 163, 74, 0.08);
+
+::selection {
+    background-color: #DBEAFE;
+    color: #0F172A;
 }
-.cp-card-title {
+
+header[data-testid="stHeader"] {
+    background: rgba(248, 249, 250, 0.92);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--border-hairline);
+}
+
+.main .block-container {
+    max-width: 1180px;
+    padding-top: 0.75rem;
+    padding-bottom: 2.25rem;
+}
+
+/* Sidebar Styling */
+[data-testid="stSidebar"] {
+    background-color: var(--bg-sidebar);
+    border-right: 1px solid var(--border-hairline);
+}
+
+[data-testid="stSidebar"] .block-container {
+    padding-top: 1.5rem;
+    padding-bottom: 2rem;
+}
+
+.cp-sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.2rem;
+}
+
+.cp-sidebar-brand-name {
+    font-size: 1.15rem;
     font-weight: 700;
-    font-size: 1.02rem;
-    margin-bottom: 0.35rem;
+    letter-spacing: -0.02em;
+    color: var(--ink-primary);
 }
-.cp-card-meta {
-    font-size: 0.85rem;
-    opacity: 0.85;
-    margin-bottom: 0.45rem;
-}
-.cp-quote {
-    border-left: 3px solid rgba(100, 116, 139, 0.45);
-    padding: 0.35rem 0.75rem;
-    margin: 0.35rem 0;
-    font-size: 0.9rem;
-    background: rgba(148, 163, 184, 0.06);
-    border-radius: 0.25rem;
-}
-.cp-loss-highlight {
-    border: 1px solid rgba(220, 38, 38, 0.35);
-    background: rgba(220, 38, 38, 0.08);
-    border-radius: 0.6rem;
-    padding: 0.85rem 1rem;
+
+.cp-sidebar-sub {
+    font-size: 0.8rem;
+    color: var(--ink-secondary);
+    line-height: 1.4;
     margin-bottom: 0.75rem;
 }
-.cp-telemetry-box {
-    border: 1px solid rgba(148, 163, 184, 0.25);
-    border-radius: 0.5rem;
-    padding: 0.45rem 0.75rem;
-    background: rgba(148, 163, 184, 0.05);
+
+.cp-sidebar-section {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-secondary);
+    margin: 0.85rem 0 0.4rem 0;
 }
+
+/* Buttons */
+[data-testid="stBaseButton-primary"],
+.stButton > button[kind="primary"] {
+    background-color: var(--brand-navy);
+    color: #FFFFFF;
+    border: 1px solid var(--brand-navy);
+    border-radius: var(--radius-md);
+    font-weight: 600;
+    font-size: 0.9rem;
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+    transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+[data-testid="stBaseButton-primary"]:hover,
+.stButton > button[kind="primary"]:hover {
+    background-color: var(--brand-navy-hover);
+    border-color: var(--brand-navy-hover);
+    color: #FFFFFF;
+}
+
+[data-testid="stBaseButton-secondary"],
+.stButton > button[kind="secondary"],
+[data-testid="stDownloadButton"] > button {
+    background-color: var(--bg-surface);
+    color: var(--ink-primary);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    font-weight: 600;
+    font-size: 0.88rem;
+    cursor: pointer;
+    transition: background-color 180ms ease, border-color 180ms ease;
+}
+
+[data-testid="stBaseButton-secondary"]:hover,
+.stButton > button[kind="secondary"]:hover,
+[data-testid="stDownloadButton"] > button:hover {
+    background-color: var(--bg-subtle);
+    border-color: var(--brand-navy);
+    color: var(--brand-navy);
+}
+
+.stButton > button:focus-visible,
+[data-testid="stDownloadButton"] > button:focus-visible,
+[data-baseweb="tab"]:focus-visible {
+    outline: 2px solid var(--brand-navy);
+    outline-offset: 2px;
+}
+
+/* Tabs */
+[data-baseweb="tab-list"] {
+    gap: 0.35rem;
+    border-bottom: 1px solid var(--border-hairline);
+    margin-bottom: 1.15rem;
+    background: transparent;
+}
+
+[data-baseweb="tab"] {
+    height: 2.65rem;
+    padding: 0 1rem;
+    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+    color: var(--ink-secondary);
+    font-weight: 500;
+    font-size: 0.92rem;
+    background: transparent;
+    cursor: pointer;
+    transition: color 160ms ease, background-color 160ms ease;
+}
+
+[data-baseweb="tab"]:hover {
+    color: var(--ink-primary);
+    background-color: rgba(15, 23, 42, 0.03);
+}
+
+[data-baseweb="tab"][aria-selected="true"] {
+    color: var(--brand-navy);
+    font-weight: 600;
+    background-color: transparent;
+}
+
+[data-baseweb="tab-highlight"] {
+    background-color: var(--brand-navy) !important;
+    height: 2.5px !important;
+}
+
+/* Expander, Inputs, Textarea, Containers */
+[data-testid="stExpander"] {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+}
+
+[data-testid="stTextArea"] textarea {
+    background-color: var(--bg-surface);
+    color: var(--ink-primary);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace !important;
+    font-size: 0.85rem;
+    line-height: 1.55;
+}
+
+[data-testid="stTextArea"] textarea:disabled {
+    background-color: var(--bg-subtle);
+    color: var(--ink-primary);
+    -webkit-text-fill-color: var(--ink-primary);
+    opacity: 1;
+}
+
+[data-testid="stFileUploader"] section {
+    background-color: var(--bg-surface);
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius-md);
+}
+
+code, pre {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace !important;
+}
+
+[data-testid="stCodeBlock"] pre,
+[data-testid="stCodeBlock"] code {
+    white-space: pre-wrap !important;
+    word-break: break-word !important;
+    overflow-x: hidden !important;
+}
+
+/* Persistent Top Header */
+.cp-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-bottom: 0.55rem;
+    margin-bottom: 0.7rem;
+    border-bottom: 1px solid var(--border-hairline);
+}
+
+.cp-topbar-left {
+    display: flex;
+    flex-direction: column;
+    gap: 0.28rem;
+}
+
+.cp-wordmark-row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+}
+
+.cp-wordmark {
+    font-size: 1.45rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--ink-primary);
+    line-height: 1.1;
+}
+
+.cp-subtitle {
+    font-size: 0.94rem;
+    color: var(--ink-secondary);
+    line-height: 1.45;
+    max-width: 72ch;
+}
+
+/* Reusable Semantic Pills */
+.cp-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.2rem 0.58rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    line-height: 1.3;
+}
+
+.cp-pill-navy {
+    background: var(--brand-navy-soft);
+    color: var(--brand-navy);
+    border: 1px solid var(--brand-navy-border);
+}
+
+.cp-pill-red {
+    background: var(--red-bg);
+    color: var(--red-ink);
+    border: 1px solid var(--red-border);
+}
+
+.cp-pill-amber {
+    background: var(--amber-bg);
+    color: var(--amber-ink);
+    border: 1px solid var(--amber-border);
+}
+
+.cp-pill-green {
+    background: var(--green-bg);
+    color: var(--green-ink);
+    border: 1px solid var(--green-border);
+}
+
+.cp-pill-neutral {
+    background: var(--bg-subtle);
+    color: var(--ink-secondary);
+    border: 1px solid var(--border-hairline);
+}
+
+.cp-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Onboarding Hero & Quickstart */
+.cp-hero-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-lg);
+    padding: 0.9rem 1.15rem;
+    margin-bottom: 0.7rem;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.cp-hero-title {
+    font-size: 1.12rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--ink-primary);
+    margin-bottom: 0.3rem;
+}
+
+.cp-hero-copy {
+    font-size: 0.89rem;
+    line-height: 1.5;
+    color: var(--ink-secondary);
+    max-width: 75ch;
+    margin: 0;
+}
+
+.cp-steps-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 0.7rem;
+}
+
+.cp-step-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-lg);
+    padding: 0.78rem 0.95rem;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.cp-step-num {
+    display: inline-block;
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--brand-navy);
+    background: var(--brand-navy-soft);
+    border: 1px solid var(--brand-navy-border);
+    border-radius: var(--radius-sm);
+    padding: 0.1rem 0.4rem;
+    margin-bottom: 0.32rem;
+}
+
+.cp-step-title {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--ink-primary);
+    margin-bottom: 0.22rem;
+}
+
+.cp-step-desc {
+    font-size: 0.82rem;
+    line-height: 1.42;
+    color: var(--ink-secondary);
+    margin: 0;
+}
+
+.cp-section-heading {
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ink-secondary);
+    margin: 0.2rem 0 0.45rem 0;
+}
+
+.cp-sample-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-lg);
+    padding: 0.82rem 0.95rem;
+    margin-bottom: 0.45rem;
+    min-height: 8.3rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.cp-sample-title {
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: var(--ink-primary);
+    margin: 0.5rem 0 0.3rem 0;
+    line-height: 1.3;
+}
+
+.cp-sample-desc {
+    font-size: 0.84rem;
+    color: var(--ink-secondary);
+    line-height: 1.45;
+    margin: 0;
+}
+
+/* Sidebar Telemetry Box */
+.cp-telemetry-box {
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+    padding: 0.5rem 0.75rem;
+    background: var(--bg-surface);
+}
+
 .cp-telemetry-row {
     display: flex;
     justify-content: space-between;
-    align-items: center;
+    align-items: baseline;
     gap: 0.5rem;
-    font-size: 0.86rem;
-    padding: 0.32rem 0;
-    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    font-size: 0.82rem;
+    padding: 0.36rem 0;
+    border-bottom: 1px solid var(--border-hairline);
 }
+
 .cp-telemetry-row:last-child {
     border-bottom: none;
 }
+
 .cp-telemetry-label {
-    opacity: 0.82;
+    color: var(--ink-secondary);
+    flex-shrink: 0;
 }
+
 .cp-telemetry-val {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    font-size: 0.8rem;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
+    color: var(--ink-primary);
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+/* Post-Verification Executive Verdict & KPI Grid */
+.cp-verdict-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-left-width: 4px;
+    border-radius: var(--radius-lg);
+    padding: 1.1rem 1.35rem;
+    margin-bottom: 0.95rem;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.cp-verdict-red { border-left-color: var(--red-ink); }
+.cp-verdict-amber { border-left-color: var(--amber-ink); }
+.cp-verdict-green { border-left-color: var(--green-ink); }
+
+.cp-verdict-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.cp-verdict-badges {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+}
+
+.cp-verdict-source {
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+.cp-verdict-title {
+    font-size: 1.12rem;
+    font-weight: 700;
+    color: var(--ink-primary);
+    margin-bottom: 0.25rem;
+}
+
+.cp-verdict-headline {
+    font-size: 0.93rem;
+    color: var(--ink-secondary);
+    line-height: 1.5;
+    max-width: 75ch;
+}
+
+.cp-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.8rem;
+    margin-bottom: 1.25rem;
+}
+
+.cp-kpi-tile {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+    padding: 0.85rem 1rem;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.cp-kpi-label {
+    font-size: 0.76rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ink-secondary);
+    margin-bottom: 0.35rem;
+}
+
+.cp-kpi-value {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: clamp(1.02rem, 1.35vw, 1.28rem);
+    font-weight: 700;
+    color: var(--ink-primary);
+    line-height: 1.25;
     white-space: nowrap;
+}
+
+.cp-kpi-sub {
+    font-size: 0.76rem;
+    color: var(--ink-muted);
+    margin-top: 0.25rem;
+}
+
+/* Tab 1 Audit Cards & Legal Quotes */
+.cp-group-header {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin: 1.15rem 0 0.65rem 0;
+}
+
+.cp-group-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--ink-primary);
+    letter-spacing: -0.01em;
+}
+
+.cp-audit-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-left-width: 3.5px;
+    border-radius: var(--radius-md);
+    padding: 1rem 1.2rem;
+    margin-bottom: 0.7rem;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.cp-audit-red { border-left-color: var(--red-ink); }
+.cp-audit-amber { border-left-color: var(--amber-ink); }
+.cp-audit-navy { border-left-color: var(--brand-navy); }
+.cp-audit-green { border-left-color: var(--green-ink); }
+
+.cp-audit-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.45rem;
+}
+
+.cp-audit-id {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--ink-secondary);
+}
+
+.cp-audit-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--ink-primary);
+    margin-bottom: 0.3rem;
+}
+
+.cp-audit-meta {
+    font-size: 0.84rem;
+    color: var(--ink-secondary);
+    margin-bottom: 0.5rem;
+    line-height: 1.45;
+}
+
+.cp-audit-body {
+    font-size: 0.92rem;
+    color: var(--ink-primary);
+    line-height: 1.6;
+    max-width: 72ch;
+}
+
+.cp-legal-quote {
+    margin: 0.45rem 0 0.6rem 0;
+    padding: 0.7rem 0.95rem;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-hairline);
+    border-left: 2.5px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    max-width: 74ch;
+}
+
+.cp-clause-badge {
+    display: inline-block;
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--brand-navy);
+    background: var(--brand-navy-soft);
+    border: 1px solid var(--brand-navy-border);
+    border-radius: 4px;
+    padding: 0.1rem 0.45rem;
+    margin-bottom: 0.35rem;
+    text-transform: uppercase;
+}
+
+.cp-quote-text {
+    font-size: 0.89rem;
+    color: var(--ink-secondary);
+    font-style: italic;
+    line-height: 1.55;
+    margin: 0;
+}
+
+/* Tab 2 What-If Simulator */
+.cp-sim-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+    padding: 0.7rem 1rem;
+    margin-bottom: 0.85rem;
+}
+
+.cp-sim-verdict {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+    padding: 0.85rem 1.05rem;
+    margin: 0.75rem 0;
+}
+
+.cp-loss-highlight {
+    border: 1px solid var(--red-border);
+    background: var(--red-bg);
+    border-radius: var(--radius-md);
+    padding: 0.9rem 1.15rem;
+    margin-bottom: 0.8rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.cp-loss-highlight-safe {
+    border-color: var(--green-border);
+    background: var(--green-bg);
+}
+
+.cp-loss-amount {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 1.55rem;
+    font-weight: 700;
+    color: var(--red-ink);
+}
+
+.cp-loss-amount-safe {
+    color: var(--green-ink);
+}
+
+.cp-fin-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.7rem;
+    margin-bottom: 1rem;
+}
+
+.cp-fin-tile {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+    padding: 0.75rem 0.85rem;
+}
+
+.cp-fin-label {
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--ink-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-bottom: 0.3rem;
+}
+
+.cp-fin-val {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: clamp(0.86rem, 1.05vw, 1.02rem);
+    font-weight: 700;
+    color: var(--ink-primary);
+    white-space: nowrap;
+}
+
+/* Tab 3 & 4 Section Cards */
+.cp-layer-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin: 0.4rem 0 0.75rem 0;
+}
+
+.cp-layer-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--ink-primary);
+}
+
+.cp-stat-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.8rem;
+    margin-bottom: 0.85rem;
+}
+
+@media (max-width: 980px) {
+    .cp-steps-grid,
+    .cp-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .cp-fin-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .cp-steps-grid,
+    .cp-kpi-grid,
+    .cp-fin-grid,
+    .cp-stat-pair {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+    }
 }
 </style>
 """
@@ -141,10 +896,17 @@ def _init_session_state() -> None:
         "model_name": MODEL_NAME,
         "used_fallback_model": False,
         "pipeline_error": None,
+        "_run_pending_sample": None,
     }
     for key, value in defaults.items():
         if key not in st.session_state:
             st.session_state[key] = value
+
+
+def _queue_quick_sample(sample_label: str) -> None:
+    """Sync sidebar sample radio and queue verification from main canvas quick-start buttons."""
+    st.session_state["selected_sample"] = sample_label
+    st.session_state["_run_pending_sample"] = sample_label
 
 
 def _get_display_lease_duration(ir: TenancyContractIR) -> int:
@@ -220,7 +982,8 @@ def build_what_if_chart(
             name="Total Financial Loss",
             x=months,
             y=losses,
-            marker_color="#dc2626",
+            marker_color="#B91C1C",
+            marker_line_width=0,
             hovertemplate=f"Month %{{x}}<br>Total Loss: {currency} %{{y:,.2f}}<extra></extra>",
         )
     )
@@ -229,34 +992,89 @@ def build_what_if_chart(
             name="Net Deposit Refund",
             x=months,
             y=refunds,
-            marker_color="#16a34a",
+            marker_color="#047857",
+            marker_line_width=0,
             hovertemplate=f"Month %{{x}}<br>Net Refund: {currency} %{{y:,.2f}}<extra></extra>",
         )
     )
 
+    max_y = max(max(losses, default=0.0), max(refunds, default=0.0), 1.0)
+    y_upper = max_y * 1.22
+
     fig.add_vline(
         x=selected_exit_month,
         line_dash="dash",
-        line_color="#2563eb",
+        line_color="#1E3A8A",
         line_width=2,
-        annotation_text=f"Selected: Month {selected_exit_month}",
-        annotation_position="top",
+    )
+    fig.add_annotation(
+        x=selected_exit_month,
+        y=0.98,
+        yref="paper",
+        yanchor="top",
+        xanchor="right" if selected_exit_month >= lease_duration - 1 else "center",
+        showarrow=False,
+        text=f"Selected: M{selected_exit_month}",
+        font={"color": "#1E3A8A", "size": 11, "family": "JetBrains Mono, monospace"},
+        bgcolor="#EFF6FF",
+        bordercolor="#BFDBFE",
+        borderwidth=1,
+        borderpad=4,
     )
 
     fig.update_layout(
-        title=(
-            f"Exit Month Financial Impact "
-            f"(Notice: {notice_days}d | Rent Delay: {late_days}d)"
-        ),
-        xaxis_title="Exit Month",
-        yaxis_title=f"Amount ({currency})",
+        title={
+            "text": (
+                f"Exit Month Financial Impact "
+                f"(Notice: {notice_days}d · Rent Delay: {late_days}d)"
+            ),
+            "font": {"size": 15, "color": "#0F172A", "family": "Inter, sans-serif"},
+            "x": 0.0,
+            "xanchor": "left",
+        },
+        font={"family": "Inter, sans-serif", "color": "#334155", "size": 12},
+        xaxis={
+            "title": {"text": "Exit Month", "font": {"color": "#475569", "size": 12}},
+            "range": [0.4, lease_duration + 0.6],
+            "tickmode": "linear",
+            "tick0": 1,
+            "dtick": 1,
+            "showgrid": False,
+            "linecolor": "#CBD5E1",
+            "tickfont": {"color": "#475569"},
+            "automargin": True,
+        },
+        yaxis={
+            "title": {"text": f"Amount ({currency})", "font": {"color": "#475569", "size": 12}},
+            "range": [0, y_upper],
+            "gridcolor": "#E2E8F0",
+            "gridwidth": 1,
+            "zerolinecolor": "#CBD5E1",
+            "tickprefix": f"{currency} ",
+            "separatethousands": True,
+            "tickfont": {"color": "#475569"},
+            "automargin": True,
+        },
         barmode="group",
-        xaxis={"dtick": 1},
-        legend={"orientation": "h", "yanchor": "bottom", "y": 1.02, "xanchor": "right", "x": 1.0},
-        margin={"l": 20, "r": 20, "t": 65, "b": 25},
-        paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor="rgba(0,0,0,0)",
-        height=390,
+        bargap=0.22,
+        bargroupgap=0.08,
+        legend={
+            "orientation": "h",
+            "yanchor": "bottom",
+            "y": 1.03,
+            "xanchor": "right",
+            "x": 1.0,
+            "font": {"color": "#334155", "size": 12},
+        },
+        hoverlabel={
+            "bgcolor": "#FFFFFF",
+            "bordercolor": "#CBD5E1",
+            "font": {"color": "#0F172A", "family": "Inter, sans-serif", "size": 12},
+        },
+        margin={"l": 16, "r": 16, "t": 72, "b": 28},
+        paper_bgcolor="#FFFFFF",
+        plot_bgcolor="#FFFFFF",
+        height=400,
     )
     return fig
 
@@ -290,7 +1108,7 @@ def build_audit_report_json(
 
 
 def _render_clause_quotes(citations: list[dict]) -> None:
-    """Render verbatim ClauseRef citations cleanly with HTML escaping."""
+    """Render verbatim ClauseRef citations cleanly as legal excerpts with HTML escaping."""
     if not citations:
         return
     for cit in citations:
@@ -298,8 +1116,12 @@ def _render_clause_quotes(citations: list[dict]) -> None:
         page_num = html.escape(str(cit.get("page_number", "?")))
         quote = html.escape(str(cit.get("quote", "")))
         st.markdown(
-            f'<div class="cp-quote"><strong>{clause_id} (Page {page_num}):</strong> '
-            f'"{quote}"</div>',
+            f"""
+            <blockquote class="cp-legal-quote">
+                <div class="cp-clause-badge">{clause_id} &middot; Page {page_num}</div>
+                <p class="cp-quote-text">"{quote}"</p>
+            </blockquote>
+            """,
             unsafe_allow_html=True,
         )
 
@@ -403,16 +1225,74 @@ def _execute_verification_pipeline(
             )
 
 
-def _render_sidebar() -> None:
-    """Render sidebar controls, sample selector, CTA button, telemetry box, and disclaimer."""
-    with st.sidebar:
-        st.title("⚖️ ClauseProof")
-        st.caption(
-            "Neuro-Symbolic Residential Tenancy Verifier "
-            "(Local PII Shield + Gemini + Z3 SMT Solver)"
-        )
-        st.divider()
+def _render_sidebar_telemetry(slot: Any) -> None:
+    """Render Run Telemetry into a reserved sidebar placeholder once verification finishes."""
+    report: VerificationReport | None = st.session_state.get("report")
+    pii_result: PIIResult | None = st.session_state.get("pii_result")
+    if report is None:
+        slot.empty()
+        return
 
+    masked_count = len(pii_result.entities_masked) if pii_result is not None else 0
+    model_display = html.escape(str(st.session_state.get("model_name", MODEL_NAME)))
+    used_fallback = bool(st.session_state.get("used_fallback_model", False))
+    fallback_badge = " (Fallback)" if used_fallback else ""
+    tokens_display = f"{report.llm_input_tokens:,} / {report.llm_output_tokens:,}"
+    llm_latency_display = f"{report.llm_latency_ms:,.0f} ms"
+    z3_solve_display = f"{report.z3_solve_time_ms:.2f} ms"
+    with slot.container():
+        st.markdown('<div class="cp-sidebar-section">4. Run Telemetry</div>', unsafe_allow_html=True)
+        st.markdown(
+            f"""
+            <div class="cp-telemetry-box">
+                <div class="cp-telemetry-row">
+                    <span class="cp-telemetry-label">Model</span>
+                    <span class="cp-telemetry-val">{model_display}{fallback_badge}</span>
+                </div>
+                <div class="cp-telemetry-row">
+                    <span class="cp-telemetry-label">PII Masked</span>
+                    <span class="cp-telemetry-val">{masked_count} entities</span>
+                </div>
+                <div class="cp-telemetry-row">
+                    <span class="cp-telemetry-label">Tokens (In/Out)</span>
+                    <span class="cp-telemetry-val">{tokens_display}</span>
+                </div>
+                <div class="cp-telemetry-row">
+                    <span class="cp-telemetry-label">LLM Latency</span>
+                    <span class="cp-telemetry-val">{llm_latency_display}</span>
+                </div>
+                <div class="cp-telemetry-row">
+                    <span class="cp-telemetry-label">Z3 Solve Time</span>
+                    <span class="cp-telemetry-val">{z3_solve_display}</span>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+
+def _render_sidebar() -> tuple[Any, str, str, bool, Any]:
+    """Render clean 5-part sidebar control panel and return input controls + telemetry slot."""
+    with st.sidebar:
+        st.markdown(
+            """
+            <div class="cp-sidebar-brand">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M12 3L4 7v5c0 5 3.4 9.3 8 10.5 4.6-1.2 8-5.5 8-10.5V7l-8-4z"
+                          stroke="#1E3A8A" stroke-width="1.8" stroke-linejoin="round"/>
+                    <path d="M9 12.2l2 2 4-4.2" stroke="#1E3A8A" stroke-width="1.8"
+                          stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span class="cp-sidebar-brand-name">ClauseProof</span>
+            </div>
+            <div class="cp-sidebar-sub">
+                Neuro-Symbolic Lease Verifier<br/>Local PII Shield &middot; Gemini &middot; Z3 SMT
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+        st.markdown('<div class="cp-sidebar-section">1. Contract Input</div>', unsafe_allow_html=True)
         selected_sample = st.radio(
             "Quick-Load Demo Samples",
             options=list(SAMPLE_CONTRACTS.keys()),
@@ -427,8 +1307,17 @@ def _render_sidebar() -> None:
         if uploaded_file is not None:
             st.caption(f"Active upload: `{uploaded_file.name}` (overrides demo sample)")
         else:
-            st.caption("Leave empty to verify the selected demo sample above.")
+            st.caption("Leave empty to audit the selected demo sample above.")
 
+        st.markdown('<div class="cp-sidebar-section">2. Primary Action</div>', unsafe_allow_html=True)
+        verify_clicked = st.button(
+            "Verify Contract with Z3",
+            type="primary",
+            width="stretch",
+            key="verify_btn",
+        )
+
+        st.markdown('<div class="cp-sidebar-section">3. API Key Override</div>', unsafe_allow_html=True)
         with st.expander("API Key Override (Optional)", expanded=False):
             api_key_override = st.text_input(
                 "Gemini API Key (optional override)",
@@ -437,65 +1326,178 @@ def _render_sidebar() -> None:
                 help="Leave blank to use GEMINI_API_KEY from .env.",
             )
 
-        verify_clicked = st.button(
-            "Verify Contract with Z3",
-            type="primary",
-            width="stretch",
-            key="verify_btn",
-        )
-        if verify_clicked:
-            _execute_verification_pipeline(
-                uploaded_file=uploaded_file,
-                selected_sample=selected_sample,
-                api_key_override=api_key_override,
-            )
+        telemetry_slot = st.empty()
 
-        report: VerificationReport | None = st.session_state.get("report")
-        pii_result: PIIResult | None = st.session_state.get("pii_result")
-        if report is not None:
-            st.divider()
-            st.subheader("Run Telemetry")
-            masked_count = len(pii_result.entities_masked) if pii_result is not None else 0
-            model_display = html.escape(str(st.session_state.get("model_name", MODEL_NAME)))
-            used_fallback = bool(st.session_state.get("used_fallback_model", False))
-            fallback_badge = " (Fallback)" if used_fallback else ""
-            tokens_display = f"{report.llm_input_tokens:,} / {report.llm_output_tokens:,}"
-            llm_latency_display = f"{report.llm_latency_ms:,.0f} ms"
-            z3_solve_display = f"{report.z3_solve_time_ms:.2f} ms"
-            st.markdown(
-                f"""
-                <div class="cp-telemetry-box">
-                    <div class="cp-telemetry-row">
-                        <span class="cp-telemetry-label">Model</span>
-                        <span class="cp-telemetry-val"><code>{model_display}</code>{fallback_badge}</span>
-                    </div>
-                    <div class="cp-telemetry-row">
-                        <span class="cp-telemetry-label">PII Masked</span>
-                        <span class="cp-telemetry-val">{masked_count} entities</span>
-                    </div>
-                    <div class="cp-telemetry-row">
-                        <span class="cp-telemetry-label">Tokens (In / Out)</span>
-                        <span class="cp-telemetry-val">{tokens_display}</span>
-                    </div>
-                    <div class="cp-telemetry-row">
-                        <span class="cp-telemetry-label">LLM Latency</span>
-                        <span class="cp-telemetry-val">{llm_latency_display}</span>
-                    </div>
-                    <div class="cp-telemetry-row">
-                        <span class="cp-telemetry-label">Z3 Solve Time</span>
-                        <span class="cp-telemetry-val">{z3_solve_display}</span>
-                    </div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-
-        st.divider()
+        st.markdown('<div class="cp-sidebar-section">Legal Notice</div>', unsafe_allow_html=True)
         st.caption(
             "Disclaimer: ClauseProof provides deterministic mathematical and informational "
             "clause verification only — it is not formal legal advice. Consult a qualified "
             "legal professional before signing or disputing a tenancy agreement."
         )
+
+    return uploaded_file, selected_sample, api_key_override, verify_clicked, telemetry_slot
+
+
+def _render_top_header() -> None:
+    """Render compact persistent wordmark and 1-line mission header."""
+    st.markdown(
+        """
+        <div class="cp-topbar">
+            <div class="cp-topbar-left">
+                <div class="cp-wordmark-row">
+                    <span class="cp-wordmark">ClauseProof</span>
+                    <span class="cp-pill cp-pill-navy">Neuro-Symbolic Lease Audit</span>
+                    <span class="cp-pill cp-pill-neutral">Local-First Privacy</span>
+                </div>
+                <div class="cp-subtitle">
+                    Audit residential leases for mathematical contradictions &amp; financial traps
+                    — with zero personal data sent to the cloud.
+                </div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def _render_onboarding_hero() -> None:
+    """Render calm, scannable Quickstart Guide and 1-click sample triggers when unverified."""
+    st.markdown(
+        """
+        <div class="cp-hero-card">
+            <div class="cp-hero-title">Verify your residential tenancy agreement before you sign</div>
+            <p class="cp-hero-copy">
+                ClauseProof strips personal identifiers locally on your device, translates lease terms
+                into structured rules with Gemini, and runs the Z3 formal theorem prover to mathematically
+                prove clause conflicts and worst-case financial losses. Once verified, you can simulate
+                early-exit scenarios instantaneously with zero LLM tokens and export a citation-backed
+                redline email.
+            </p>
+        </div>
+
+        <div class="cp-steps-grid">
+            <div class="cp-step-card">
+                <span class="cp-step-num">01</span>
+                <div class="cp-step-title">Choose a Contract</div>
+                <p class="cp-step-desc">
+                    Pick one of the 3 Hong Kong tenancy samples below or upload your own
+                    <span class="cp-mono">.pdf</span> / <span class="cp-mono">.txt</span> file in the sidebar.
+                </p>
+            </div>
+            <div class="cp-step-card">
+                <span class="cp-step-num">02</span>
+                <div class="cp-step-title">Run 4-Layer Verification</div>
+                <p class="cp-step-desc">
+                    Local PII Shield strips personal details; Gemini extracts structured clauses;
+                    Z3 proves contradictions mathematically.
+                </p>
+            </div>
+            <div class="cp-step-card">
+                <span class="cp-step-num">03</span>
+                <div class="cp-step-title">Inspect, Simulate &amp; Negotiate</div>
+                <p class="cp-step-desc">
+                    Review exact page citations, drag What-If sliders (0 LLM tokens),
+                    and export a ready-to-send redline email.
+                </p>
+            </div>
+        </div>
+
+        <div class="cp-section-heading">Quick-Start Hong Kong Tenancy Samples</div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    cols = st.columns(3)
+    for col, meta in zip(cols, _SAMPLE_QUICK_META):
+        tone_class = f"cp-pill-{meta['tone']}"
+        with col:
+            st.markdown(
+                f"""
+                <div class="cp-sample-card">
+                    <div>
+                        <span class="cp-pill {tone_class}">{html.escape(meta['badge'])}</span>
+                        <div class="cp-sample-title">{html.escape(meta['title'])}</div>
+                    </div>
+                    <p class="cp-sample-desc">{html.escape(meta['desc'])}</p>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+            st.button(
+                meta["btn"],
+                key=meta["key"],
+                type="secondary",
+                width="stretch",
+                on_click=_queue_quick_sample,
+                args=(meta["label"],),
+            )
+
+
+def _render_verdict_header(
+    ir: TenancyContractIR,
+    report: VerificationReport,
+    plain_summary: dict,
+    source_name: str,
+    currency: str,
+    worst_exposure: float,
+) -> None:
+    """Render structured Executive Verdict Card and 4 crisp KPI tiles."""
+    if report.status == "CRITICAL_CONFLICT":
+        verdict_cls = "cp-verdict-red"
+        pill_cls = "cp-pill-red"
+        status_label = "CRITICAL CONFLICT"
+    elif report.status == "FINANCIAL_TRAP_WARNING":
+        verdict_cls = "cp-verdict-amber"
+        pill_cls = "cp-pill-amber"
+        status_label = "FINANCIAL TRAP WARNING"
+    else:
+        verdict_cls = "cp-verdict-green"
+        pill_cls = "cp-pill-green"
+        status_label = "VERIFIED CLEAN"
+
+    headline = html.escape(str(plain_summary.get("headline", "")))
+    contract_title = html.escape(ir.contract_title)
+    source_esc = html.escape(source_name)
+
+    st.markdown(
+        f"""
+        <div class="cp-verdict-card {verdict_cls}">
+            <div class="cp-verdict-top">
+                <div class="cp-verdict-badges">
+                    <span class="cp-pill {pill_cls}">{status_label}</span>
+                    <span class="cp-pill cp-pill-navy">Z3 SMT Verified</span>
+                </div>
+                <span class="cp-verdict-source">{source_esc}</span>
+            </div>
+            <div class="cp-verdict-title">{contract_title}</div>
+            <div class="cp-verdict-headline">{headline}</div>
+        </div>
+
+        <div class="cp-kpi-grid">
+            <div class="cp-kpi-tile">
+                <div class="cp-kpi-label">Formal Conflicts</div>
+                <div class="cp-kpi-value">{len(report.conflicts)}</div>
+                <div class="cp-kpi-sub">UNSAT contradictions</div>
+            </div>
+            <div class="cp-kpi-tile">
+                <div class="cp-kpi-label">Worst-Case Exposure</div>
+                <div class="cp-kpi-value">{html.escape(currency)} {worst_exposure:,.2f}</div>
+                <div class="cp-kpi-sub">Z3 Optimize upper bound</div>
+            </div>
+            <div class="cp-kpi-tile">
+                <div class="cp-kpi-label">Ambiguous Clauses</div>
+                <div class="cp-kpi-value">{len(report.ambiguous_clauses)}</div>
+                <div class="cp-kpi-sub">Discretionary review</div>
+            </div>
+            <div class="cp-kpi-tile">
+                <div class="cp-kpi-label">Z3 Solve Time</div>
+                <div class="cp-kpi-value">{report.z3_solve_time_ms:.2f} ms</div>
+                <div class="cp-kpi-sub">Deterministic &middot; 0 tokens</div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
 
 def _render_risk_report_tab(
@@ -511,7 +1513,15 @@ def _render_risk_report_tab(
     clean_cards = [c for c in cards if c.get("category") == "VERIFIED_CLEAN"]
 
     if conflict_cards:
-        st.subheader(f"Critical Logical Conflicts ({len(conflict_cards)})")
+        st.markdown(
+            f"""
+            <div class="cp-group-header">
+                <span class="cp-group-title">Critical Logical Conflicts</span>
+                <span class="cp-pill cp-pill-red">{len(conflict_cards)} UNSAT</span>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
         for card in conflict_cards:
             title = html.escape(str(card.get("title", "")))
             card_id = html.escape(str(card.get("id", "")))
@@ -521,10 +1531,21 @@ def _render_risk_report_tab(
 
             st.markdown(
                 f"""
-                <div class="cp-card cp-card-red">
-                    <div class="cp-card-title">🔴 [{card_id}] {title}</div>
-                    <div class="cp-card-meta"><strong>Conflict Type:</strong> <code>{conflict_type}</code> | <strong>Witness Scenario:</strong> {witness}</div>
-                    <div>{explanation}</div>
+                <div class="cp-audit-card cp-audit-red">
+                    <div class="cp-audit-head">
+                        <div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">
+                            <span class="cp-pill cp-pill-red">CRITICAL CONFLICT</span>
+                            <span class="cp-pill cp-pill-neutral">UNSAT PROOF</span>
+                        </div>
+                        <span class="cp-audit-id">{card_id}</span>
+                    </div>
+                    <div class="cp-audit-title">{title}</div>
+                    <div class="cp-audit-meta">
+                        <strong>Rule Class:</strong> <span class="cp-mono">{conflict_type}</span>
+                        &nbsp;&middot;&nbsp;
+                        <strong>Witness Scenario:</strong> {witness}
+                    </div>
+                    <div class="cp-audit-body">{explanation}</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -532,11 +1553,22 @@ def _render_risk_report_tab(
             _render_clause_quotes(card.get("citations", []))
             with st.expander(f"Z3 Formal Proof & UNSAT Core — {card.get('id', '')}"):
                 core_labels = card.get("unsat_core_labels", [])
-                st.write("**UNSAT Core Clause Labels:**", ", ".join(f"`{lbl}`" for lbl in core_labels))
-                st.code(str(card.get("z3_formal_proof", "")), language="text")
+                st.write(
+                    "**UNSAT Core Clause Labels:**",
+                    ", ".join(f"`{lbl}`" for lbl in core_labels),
+                )
+                st.code(str(card.get("z3_formal_proof", "")), language="text", wrap_lines=True)
 
     if trap_cards:
-        st.subheader(f"Worst-Case Financial Traps ({len(trap_cards)})")
+        st.markdown(
+            f"""
+            <div class="cp-group-header">
+                <span class="cp-group-title">Worst-Case Financial Traps</span>
+                <span class="cp-pill cp-pill-amber">{len(trap_cards)} BOUNDED</span>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
         for card in trap_cards:
             card_id = html.escape(str(card.get("id", "")))
             title = html.escape(str(card.get("title", "")))
@@ -546,46 +1578,80 @@ def _render_risk_report_tab(
             w_days = card.get("worst_case_late_days")
             explanation = html.escape(str(card.get("plain_explanation", "")))
 
-            meta_parts = [f"<strong>Calculated Loss:</strong> {currency} {loss:,.2f}"]
+            meta_parts = [
+                f"<strong>Calculated Exposure:</strong> <span class='cp-mono'>{currency} {loss:,.2f}</span>"
+            ]
             if w_month is not None:
-                meta_parts.append(f"<strong>Worst-Case Month:</strong> {html.escape(str(w_month))}")
+                meta_parts.append(
+                    f"<strong>Worst-Case Month:</strong> <span class='cp-mono'>{html.escape(str(w_month))}</span>"
+                )
             if w_days is not None:
-                meta_parts.append(f"<strong>Late Days:</strong> {html.escape(str(w_days))}")
+                meta_parts.append(
+                    f"<strong>Late Days:</strong> <span class='cp-mono'>{html.escape(str(w_days))}</span>"
+                )
 
             st.markdown(
                 f"""
-                <div class="cp-card cp-card-yellow">
-                    <div class="cp-card-title">🟡 [{card_id}] {title}</div>
-                    <div class="cp-card-meta">{' | '.join(meta_parts)}</div>
-                    <div>{explanation}</div>
+                <div class="cp-audit-card cp-audit-amber">
+                    <div class="cp-audit-head">
+                        <span class="cp-pill cp-pill-amber">FINANCIAL TRAP</span>
+                        <span class="cp-audit-id">{card_id}</span>
+                    </div>
+                    <div class="cp-audit-title">{title}</div>
+                    <div class="cp-audit-meta">{' &middot; '.join(meta_parts)}</div>
+                    <div class="cp-audit-body">{explanation}</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
             )
             if card.get("explanation_formula"):
-                st.code(str(card["explanation_formula"]), language="text")
+                st.code(str(card["explanation_formula"]), language="text", wrap_lines=True)
             _render_clause_quotes(card.get("citations", []))
 
     if ambiguous_cards:
-        st.subheader(f"Unverified / Ambiguous Clauses ({len(ambiguous_cards)})")
+        st.markdown(
+            f"""
+            <div class="cp-group-header">
+                <span class="cp-group-title">Unverified &amp; Ambiguous Clauses</span>
+                <span class="cp-pill cp-pill-navy">{len(ambiguous_cards)} REVIEW</span>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
         for card in ambiguous_cards:
             card_id = html.escape(str(card.get("id", "")))
             title = html.escape(str(card.get("title", "")))
             explanation = html.escape(str(card.get("plain_explanation", "")))
             st.markdown(
                 f"""
-                <div class="cp-card cp-card-blue">
-                    <div class="cp-card-title">🔵 [{card_id}] {title}</div>
-                    <div class="cp-card-meta"><strong>Status:</strong> Non-quantifiable discretionary wording flagged for manual review</div>
-                    <div>{explanation}</div>
+                <div class="cp-audit-card cp-audit-navy">
+                    <div class="cp-audit-head">
+                        <span class="cp-pill cp-pill-navy">AMBIGUOUS CLAUSE</span>
+                        <span class="cp-audit-id">{card_id}</span>
+                    </div>
+                    <div class="cp-audit-title">{title}</div>
+                    <div class="cp-audit-meta">
+                        <strong>Status:</strong> Non-quantifiable discretionary wording flagged for manual review
+                    </div>
+                    <div class="cp-audit-body">{explanation}</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
             )
             _render_clause_quotes(card.get("citations", []))
 
-    if report.status == "VERIFIED_CLEAN" or (not conflict_cards and not trap_cards and not ambiguous_cards):
-        st.subheader("Clean Contract Verification")
+    if report.status == "VERIFIED_CLEAN" or (
+        not conflict_cards and not trap_cards and not ambiguous_cards
+    ):
+        st.markdown(
+            """
+            <div class="cp-group-header">
+                <span class="cp-group-title">Clean Contract Verification</span>
+                <span class="cp-pill cp-pill-green">CONSISTENT</span>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
         for card in clean_cards or [
             {
                 "id": "CLEAN-01",
@@ -601,9 +1667,13 @@ def _render_risk_report_tab(
             explanation = html.escape(str(card.get("plain_explanation", "")))
             st.markdown(
                 f"""
-                <div class="cp-card cp-card-green">
-                    <div class="cp-card-title">🟢 [{card_id}] {title}</div>
-                    <div>{explanation}</div>
+                <div class="cp-audit-card cp-audit-green">
+                    <div class="cp-audit-head">
+                        <span class="cp-pill cp-pill-green">VERIFIED CLEAN</span>
+                        <span class="cp-audit-id">{card_id}</span>
+                    </div>
+                    <div class="cp-audit-title">{title}</div>
+                    <div class="cp-audit-body">{explanation}</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -612,7 +1682,21 @@ def _render_risk_report_tab(
 
 def _render_what_if_tab(ir: TenancyContractIR, currency: str) -> None:
     """Render Tab 2: Interactive 0-token Z3 What-If simulator & Plotly chart."""
-    st.info("Deterministic Z3 Simulation — 0 LLM tokens, instant recalculation")
+    st.markdown(
+        """
+        <div class="cp-sim-banner">
+            <div style="font-size:0.9rem;color:#334155;">
+                <strong>Interactive Scenario Sandbox</strong> — Drag any parameter below for instant
+                mathematical recalculation.
+            </div>
+            <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+                <span class="cp-pill cp-pill-navy">0 LLM TOKENS</span>
+                <span class="cp-pill cp-pill-green">DETERMINISTIC Z3</span>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
     lease_duration = _get_display_lease_duration(ir)
     max_month = max(2, lease_duration)
@@ -621,31 +1705,32 @@ def _render_what_if_tab(ir: TenancyContractIR, currency: str) -> None:
     if "whatif_exit_month" in st.session_state and int(st.session_state["whatif_exit_month"]) > max_month:
         st.session_state["whatif_exit_month"] = max_month
 
-    s_col1, s_col2, s_col3 = st.columns(3)
-    with s_col1:
-        exit_month = st.slider(
-            "Exit Month",
-            min_value=1,
-            max_value=max_month,
-            value=default_exit,
-            key="whatif_exit_month",
-        )
-    with s_col2:
-        notice_days = st.slider(
-            "Notice Given (Days)",
-            min_value=0,
-            max_value=90,
-            value=30,
-            key="whatif_notice_days",
-        )
-    with s_col3:
-        late_days = st.slider(
-            "Rent Payment Delay (Days)",
-            min_value=0,
-            max_value=30,
-            value=0,
-            key="whatif_late_days",
-        )
+    with st.container(border=True):
+        s_col1, s_col2, s_col3 = st.columns(3)
+        with s_col1:
+            exit_month = st.slider(
+                "Exit Month",
+                min_value=1,
+                max_value=max_month,
+                value=default_exit,
+                key="whatif_exit_month",
+            )
+        with s_col2:
+            notice_days = st.slider(
+                "Notice Given (Days)",
+                min_value=0,
+                max_value=90,
+                value=30,
+                key="whatif_notice_days",
+            )
+        with s_col3:
+            late_days = st.slider(
+                "Rent Payment Delay (Days)",
+                min_value=0,
+                max_value=30,
+                value=0,
+                key="whatif_late_days",
+            )
 
     sim: WhatIfResult = simulate_what_if(
         ir=ir,
@@ -654,35 +1739,78 @@ def _render_what_if_tab(ir: TenancyContractIR, currency: str) -> None:
         late_days=late_days,
     )
 
-    b_col1, b_col2 = st.columns([1, 2])
-    with b_col1:
-        if sim.can_terminate_legally:
-            st.success(f"Legal Termination Allowed at Month {exit_month} ({notice_days}d notice)")
-        else:
-            st.error(f"Termination Prohibited / Insufficient Notice at Month {exit_month}")
-    with b_col2:
-        if sim.has_conflicting_rules:
-            st.warning(
-                "Conflicting contract rules trigger simultaneously in this scenario — "
-                "worst-case tenant liability is shown."
-            )
+    if sim.can_terminate_legally:
+        term_pill = '<span class="cp-pill cp-pill-green">LEGAL TERMINATION ALLOWED</span>'
+        term_text = f"Termination is legally permitted at Month {exit_month} with {notice_days}d written notice."
+    else:
+        term_pill = '<span class="cp-pill cp-pill-red">TERMINATION PROHIBITED</span>'
+        term_text = f"Lock-in or insufficient notice blocks legal exit at Month {exit_month} ({notice_days}d notice)."
+
+    conflict_badge = ""
+    if sim.has_conflicting_rules:
+        conflict_badge = (
+            '<span class="cp-pill cp-pill-amber">CONFLICTING RULES TRIGGERED</span>'
+            '<span style="font-size:0.84rem;color:#B45309;">'
+            "Worst-case tenant liability shown due to overlapping clauses.</span>"
+        )
 
     st.markdown(
         f"""
-        <div class="cp-loss-highlight">
-            <div style="font-size:0.9rem;opacity:0.85;">Total Financial Loss (Month {sim.exit_month}, {sim.notice_days}d Notice, {sim.late_days}d Late)</div>
-            <div style="font-size:1.75rem;font-weight:800;color:#dc2626;">{html.escape(currency)} {sim.total_financial_loss:,.2f}</div>
+        <div class="cp-sim-verdict">
+            <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;">
+                {term_pill}
+                <span style="font-size:0.88rem;color:#0F172A;">{html.escape(term_text)}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">
+                {conflict_badge}
+            </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    k1, k2, k3, k4, k5 = st.columns(5)
-    k1.metric("Initial Deposit", f"{currency} {sim.initial_deposit:,.2f}")
-    k2.metric("Early Exit Penalty", f"{currency} {sim.early_exit_penalty:,.2f}")
-    k3.metric("Forfeited Deposit", f"{currency} {sim.forfeited_deposit:,.2f}")
-    k4.metric("Late Fee", f"{currency} {sim.late_fee:,.2f}")
-    k5.metric("Net Deposit Refund", f"{currency} {sim.net_deposit_refund:,.2f}")
+    is_zero_loss = sim.total_financial_loss <= 0.0
+    loss_box_cls = "cp-loss-highlight cp-loss-highlight-safe" if is_zero_loss else "cp-loss-highlight"
+    loss_amt_cls = "cp-loss-amount cp-loss-amount-safe" if is_zero_loss else "cp-loss-amount"
+    cur_esc = html.escape(currency)
+
+    st.markdown(
+        f"""
+        <div class="{loss_box_cls}">
+            <div style="font-size:0.9rem;color:#334155;">
+                <strong>Total Financial Loss</strong>
+                <span class="cp-mono" style="margin-left:0.4rem;color:#475569;">
+                    (Month {sim.exit_month} &middot; {sim.notice_days}d Notice &middot; {sim.late_days}d Late)
+                </span>
+            </div>
+            <div class="{loss_amt_cls}">{cur_esc} {sim.total_financial_loss:,.2f}</div>
+        </div>
+
+        <div class="cp-fin-grid">
+            <div class="cp-fin-tile">
+                <div class="cp-fin-label">Initial Deposit</div>
+                <div class="cp-fin-val">{cur_esc} {sim.initial_deposit:,.2f}</div>
+            </div>
+            <div class="cp-fin-tile">
+                <div class="cp-fin-label">Early Exit Penalty</div>
+                <div class="cp-fin-val">{cur_esc} {sim.early_exit_penalty:,.2f}</div>
+            </div>
+            <div class="cp-fin-tile">
+                <div class="cp-fin-label">Forfeited Deposit</div>
+                <div class="cp-fin-val">{cur_esc} {sim.forfeited_deposit:,.2f}</div>
+            </div>
+            <div class="cp-fin-tile">
+                <div class="cp-fin-label">Late Fee</div>
+                <div class="cp-fin-val">{cur_esc} {sim.late_fee:,.2f}</div>
+            </div>
+            <div class="cp-fin-tile">
+                <div class="cp-fin-label">Net Deposit Refund</div>
+                <div class="cp-fin-val" style="color:#047857;">{cur_esc} {sim.net_deposit_refund:,.2f}</div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
     fig = build_what_if_chart(
         ir=ir,
@@ -691,9 +1819,18 @@ def _render_what_if_tab(ir: TenancyContractIR, currency: str) -> None:
         late_days=late_days,
         currency=currency,
     )
-    st.plotly_chart(fig, width="stretch")
+    with st.container(border=True):
+        st.plotly_chart(fig, width="stretch")
 
-    st.subheader(f"Triggered Clauses in This Scenario ({len(sim.triggered_clauses)})")
+    st.markdown(
+        f"""
+        <div class="cp-group-header">
+            <span class="cp-group-title">Triggered Clauses in This Scenario</span>
+            <span class="cp-pill cp-pill-neutral">{len(sim.triggered_clauses)} CLAUSES</span>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
     if sim.triggered_clauses:
         _render_clause_quotes(
             [
@@ -706,7 +1843,9 @@ def _render_what_if_tab(ir: TenancyContractIR, currency: str) -> None:
             ]
         )
     else:
-        st.caption("No early-exit penalty, forfeiture, or late-fee clauses were triggered in this scenario.")
+        st.caption(
+            "No early-exit penalty, forfeiture, or late-fee clauses were triggered in this scenario."
+        )
 
 
 def _render_audit_trail_tab(
@@ -715,16 +1854,41 @@ def _render_audit_trail_tab(
     report: VerificationReport,
 ) -> None:
     """Render Tab 3: Local PII Shield Proof, IR JSON, and Z3 SMT Audit Log."""
-    st.subheader("Layer 1 — Local PII Shield Proof (Zero Raw PII Sent to Cloud)")
+    st.markdown(
+        """
+        <div class="cp-layer-header">
+            <span class="cp-layer-title">Layer 1 — Local PII Shield Proof</span>
+            <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+                <span class="cp-pill cp-pill-green">LOCAL ONLY</span>
+                <span class="cp-pill cp-pill-navy">ZERO RAW PII TO CLOUD</span>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
     if pii_result is not None:
-        m1, m2 = st.columns(2)
-        m1.metric("Total PII Entities Masked", len(pii_result.entities_masked))
-        m2.metric("Entity Categories Protected", len(pii_result.entity_counts))
+        st.markdown(
+            f"""
+            <div class="cp-stat-pair">
+                <div class="cp-kpi-tile">
+                    <div class="cp-kpi-label">Total PII Entities Masked</div>
+                    <div class="cp-kpi-value">{len(pii_result.entities_masked)}</div>
+                    <div class="cp-kpi-sub">Replaced with deterministic placeholders</div>
+                </div>
+                <div class="cp-kpi-tile">
+                    <div class="cp-kpi-label">Entity Categories Protected</div>
+                    <div class="cp-kpi-value">{len(pii_result.entity_counts)}</div>
+                    <div class="cp-kpi-sub">Names, IDs, Phones, Emails, Bank, Addresses</div>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
         if pii_result.entity_counts:
             counts_df = pd.DataFrame(
                 [
-                    {"Entity Category": cat, "Count": count}
+                    {"Entity Category": cat, "Masked Count": count}
                     for cat, count in sorted(pii_result.entity_counts.items())
                 ]
             )
@@ -743,12 +1907,28 @@ def _render_audit_trail_tab(
         st.info("Masked payload telemetry is unavailable for this session.")
 
     st.divider()
-    st.subheader("Layer 2 — Structured Intermediate Representation (TenancyContractIR)")
-    st.json(ir.model_dump())
+    st.markdown(
+        """
+        <div class="cp-layer-header">
+            <span class="cp-layer-title">Layer 2 — Structured Intermediate Representation (TenancyContractIR)</span>
+            <span class="cp-pill cp-pill-neutral">PYDANTIC V2 SCHEMA</span>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    with st.container(border=True):
+        st.json(ir.model_dump(), expanded=1)
 
     st.divider()
-    st.subheader("Layer 3 — Z3 SMT Formal Audit Log")
-    st.metric("Z3 Verification Solve Time", f"{report.z3_solve_time_ms:.2f} ms")
+    st.markdown(
+        f"""
+        <div class="cp-layer-header">
+            <span class="cp-layer-title">Layer 3 — Z3 SMT Formal Audit Log</span>
+            <span class="cp-pill cp-pill-navy">SOLVE TIME: {report.z3_solve_time_ms:.2f} MS</span>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
     if report.conflicts:
         for conflict in report.conflicts:
@@ -760,14 +1940,18 @@ def _render_audit_trail_tab(
                 "**UNSAT Core Labels:**",
                 ", ".join(f"`{lbl}`" for lbl in conflict.unsat_core_labels),
             )
-            st.code(conflict.z3_formal_proof, language="text")
+            st.code(conflict.z3_formal_proof, language="text", wrap_lines=True)
     else:
         st.success("Z3 Solver proved 0 UNSAT contradictions across all 5 checked conflict classes.")
 
     if report.worst_case_traps:
         st.markdown("**Z3 Optimize / Renewal Worst-Case Synthesis:**")
         for trap in report.worst_case_traps:
-            st.code(f"[{trap.trap_id}] {trap.title}: {trap.explanation_formula}", language="text")
+            st.code(
+                f"[{trap.trap_id}] {trap.title}: {trap.explanation_formula}",
+                language="text",
+                wrap_lines=True,
+            )
 
 
 def _render_redline_tab(
@@ -779,19 +1963,33 @@ def _render_redline_tab(
     plain_summary: dict,
 ) -> None:
     """Render Tab 4: Redline Negotiation Drafter with local-only PII rehydration."""
-    c_btn, c_chk = st.columns([1, 2])
-    with c_chk:
-        use_llm_polish = st.checkbox(
-            "Polish draft with Gemini LLM (masked text only)",
-            value=False,
-            key="redline_use_llm_polish",
+    with st.container(border=True):
+        t_btn, t_polish, t_rehydrate = st.columns(
+            [1.2, 1.35, 1.45], vertical_alignment="center"
         )
-    with c_btn:
-        generate_clicked = st.button(
-            "Generate Negotiation Email",
-            key="generate_email_btn",
-            width="stretch",
-        )
+        with t_btn:
+            generate_clicked = st.button(
+                "Generate Negotiation Email",
+                key="generate_email_btn",
+                type="primary",
+                width="stretch",
+            )
+        with t_polish:
+            use_llm_polish = st.checkbox(
+                "Polish with Gemini (masked only)",
+                value=False,
+                key="redline_use_llm_polish",
+            )
+        with t_rehydrate:
+            rehydrate_on = st.toggle(
+                "Rehydrate Real PII Locally",
+                value=False,
+                key="rehydrate_pii_toggle",
+            )
+            st.markdown(
+                '<span class="cp-pill cp-pill-green">ON-DEVICE ONLY &middot; 0 NETWORK CALLS</span>',
+                unsafe_allow_html=True,
+            )
 
     if generate_clicked:
         email_client: GeminiLLMClient | None = None
@@ -821,16 +2019,6 @@ def _render_redline_tab(
         st.session_state["redline_email_version"] = (
             int(st.session_state.get("redline_email_version", 0)) + 1
         )
-
-    rehydrate_on = st.toggle(
-        "Rehydrate Real PII Locally (On-Device Only)",
-        value=False,
-        key="rehydrate_pii_toggle",
-    )
-    st.caption(
-        "Local-only toggle: restores real names and addresses inside your browser/device memory "
-        "via `rehydrate_text()` with 0 external network calls."
-    )
 
     base_email = st.session_state.get("redline_email") or draft_redline_email(
         ir=ir,
@@ -871,6 +2059,7 @@ def _render_redline_tab(
             data=edited_email,
             file_name="clauseproof_redline_email.txt",
             mime="text/plain",
+            type="primary",
             width="stretch",
         )
     with dl2:
@@ -887,13 +2076,31 @@ def main() -> None:
     """Entry point for the ClauseProof Streamlit web application."""
     st.set_page_config(
         page_title="ClauseProof — Neuro-Symbolic Contract Verifier",
-        page_icon="⚖️",
+        page_icon="§",
         layout="wide",
         initial_sidebar_state="expanded",
     )
-    st.markdown(_CARD_CSS, unsafe_allow_html=True)
+    st.markdown(_THEME_CSS, unsafe_allow_html=True)
     _init_session_state()
-    _render_sidebar()
+
+    uploaded_file, selected_sample, api_key_override, verify_clicked, telemetry_slot = _render_sidebar()
+    _render_top_header()
+
+    pending_sample = st.session_state.pop("_run_pending_sample", None)
+    if pending_sample:
+        _execute_verification_pipeline(
+            uploaded_file=None,
+            selected_sample=str(pending_sample),
+            api_key_override=api_key_override,
+        )
+    elif verify_clicked:
+        _execute_verification_pipeline(
+            uploaded_file=uploaded_file,
+            selected_sample=selected_sample,
+            api_key_override=api_key_override,
+        )
+
+    _render_sidebar_telemetry(telemetry_slot)
 
     if st.session_state.get("pipeline_error"):
         st.error(st.session_state["pipeline_error"])
@@ -903,16 +2110,7 @@ def main() -> None:
     pii_result: PIIResult | None = st.session_state.get("pii_result")
 
     if ir is None or report is None:
-        st.header("ClauseProof — Neuro-Symbolic Residential Tenancy Verifier")
-        st.markdown(
-            "Select one of the **3 Demo Samples** or upload your own `.pdf` / `.txt` residential "
-            "tenancy agreement in the sidebar, then click **Verify Contract with Z3**."
-        )
-        c1, c2, c3, c4 = st.columns(4)
-        c1.info("**1. Local PII Shield**\n\nMasks names, HKID/IDs, phones, emails, bank accounts & addresses locally.")
-        c2.info("**2. Gemini Formalizer**\n\nExtracts structured `TenancyContractIR` JSON from masked text only.")
-        c3.info("**3. Z3 SMT Solver**\n\nFormally proves UNSAT contradictions & worst-case financial traps.")
-        c4.info("**4. What-If & Redline**\n\nInstant 0-token financial simulator & polite negotiation email drafter.")
+        _render_onboarding_hero()
         return
 
     plain_summary = st.session_state.get("plain_summary") or build_plain_summary(ir, report)
@@ -927,28 +2125,21 @@ def main() -> None:
     )
     worst_exposure = max((t.calculated_loss for t in report.worst_case_traps), default=0.0)
 
-    headline = str(plain_summary.get("headline", ""))
-    if report.status == "CRITICAL_CONFLICT":
-        st.error(f"CRITICAL CONFLICT — {headline}")
-    elif report.status == "FINANCIAL_TRAP_WARNING":
-        st.warning(f"FINANCIAL TRAP WARNING — {headline}")
-    else:
-        st.success(f"VERIFIED CLEAN — {headline}")
-
-    st.caption(f"Source: `{source_name}` | Contract Title: **{ir.contract_title}**")
-
-    kpi1, kpi2, kpi3, kpi4 = st.columns(4)
-    kpi1.metric("Conflicts Found", len(report.conflicts))
-    kpi2.metric("Worst-Case Exposure", f"{currency} {worst_exposure:,.2f}")
-    kpi3.metric("Ambiguous Clauses", len(report.ambiguous_clauses))
-    kpi4.metric("Z3 Solve Time", f"{report.z3_solve_time_ms:.2f} ms")
+    _render_verdict_header(
+        ir=ir,
+        report=report,
+        plain_summary=plain_summary,
+        source_name=source_name,
+        currency=currency,
+        worst_exposure=worst_exposure,
+    )
 
     tab_risk, tab_whatif, tab_audit, tab_redline = st.tabs(
         [
-            "1. Risk Report",
-            "2. What-If Financial Simulator",
-            "3. Privacy & Formal Audit Trail",
-            "4. Redline Negotiation Drafter",
+            "Risk Report",
+            "What-If Simulator",
+            "Privacy & Audit Trail",
+            "Redline Drafter",
         ]
     )
 

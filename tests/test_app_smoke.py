@@ -73,6 +73,15 @@ def test_initial_app_load_and_sidebar_controls() -> None:
     caption_text = " ".join(cap.value for cap in at.sidebar.caption)
     assert "not formal legal advice" in caption_text.lower()
 
+    main_buttons = [btn.label for btn in at.button]
+    assert "Verify Sample 1" in main_buttons
+    assert "Verify Sample 2" in main_buttons
+    assert "Verify Sample 3" in main_buttons
+
+    main_markdown = " ".join(md.value for md in at.markdown)
+    assert "Quick-Start Hong Kong Tenancy Samples" in main_markdown
+    assert "Choose a Contract" in main_markdown
+
 
 @pytest.mark.parametrize(
     ("sample_label", "ir_builder", "expected_status", "real_person_name", "real_secret"),
@@ -117,12 +126,13 @@ def test_all_three_samples_render_four_tabs_and_interactive_controls(
     assert not at.exception
     assert len(at.tabs) == 4
 
+    verdict_markdown = " ".join(md.value for md in at.markdown)
     if expected_status == "CRITICAL_CONFLICT":
-        assert len(at.error) >= 1
+        assert "CRITICAL CONFLICT" in verdict_markdown
     elif expected_status == "FINANCIAL_TRAP_WARNING":
-        assert len(at.warning) >= 1
+        assert "FINANCIAL TRAP WARNING" in verdict_markdown
     else:
-        assert len(at.success) >= 1
+        assert "VERIFIED CLEAN" in verdict_markdown
 
     # Verify Audit Trail masked payload view never leaks raw PII
     masked_audit_area = at.text_area(key="audit_masked_payload_view")
