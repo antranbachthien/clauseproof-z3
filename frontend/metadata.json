@@ -1,0 +1,6 @@
+{
+  "name": "ClauseProof",
+  "description": "Neuro-Symbolic Residential Tenancy Contract Verifier for legal and financial auditing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

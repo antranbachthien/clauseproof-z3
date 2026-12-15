@@ -7,3 +7,7 @@ __pycache__/
 Thông tin cuộc thi/
 submission_drafts/
 eval/results/checkpoints/
+frontend/node_modules/
+frontend/dist/
+frontend/.aistudio/
+clauseproof frontend.zip
