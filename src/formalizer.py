@@ -2,8 +2,22 @@
 
 from __future__ import annotations
 
-from src.llm_client import GeminiLLMClient
+import re
+
+from src.llm_client import GeminiLLMClient, IRCompletenessError
 from src.schemas import PIIResult, TenancyContractIR
+
+# Explicit currency figure such as "HKD 18,000", "HK$18,000", "USD 2,500", "$1,200".
+_CURRENCY_AMOUNT_RE = re.compile(
+    r"(?:\bHKD|\bHK\$|\bUSD|\bUS\$|\bRMB|\bCNY|\$)\s?\d[\d,]*(?:\.\d+)?",
+    re.IGNORECASE,
+)
+_RENT_WORD_RE = re.compile(r"\brent\b", re.IGNORECASE)
+# "security deposit" followed (within one sentence) by a quantity in months or currency.
+_DEPOSIT_QUANTITY_RE = re.compile(
+    r"security\s+deposit[^.]{0,120}?(?:\d+(?:\.\d+)?\s*(?:\(\w+\)\s*)?months?|HKD|HK\$|USD|US\$|\$)",
+    re.IGNORECASE,
+)
 
 FORMALIZER_SYSTEM_PROMPT = """You are the ClauseProof Formalizer Agent.
 Your ONLY job is to extract structured tenancy contract rules from MASKED contract text into the TenancyContractIR JSON schema.
@@ -16,7 +30,7 @@ STRICT EXTRACTION RULES:
 4. Ambiguous Discretionary Clauses: Any clause allowing non-quantifiable, arbitrary, or sole-discretion financial charges or deductions (for example, "reasonable administrative and refurbishment charges at Landlord's sole discretion") MUST be placed in `unverified_ambiguous_clauses` as a `ClauseRef`. Do NOT put normal, clear non-financial clauses (like utilities payment or quiet enjoyment) into `unverified_ambiguous_clauses`.
 
 FIELD MAPPING GUIDE:
-- `terms`: Extract lease duration (`lease_duration_months`), `monthly_rent`, `currency` (e.g., "HKD"), and `security_deposit_months`.
+- `terms`: Extract lease duration (`lease_duration_months`), `monthly_rent` (a plain number, e.g. 18000 for "HKD 18,000"), `currency` (e.g., "HKD"), `security_deposit_months` (e.g. 2 for "2 months rent"), and `security_deposit_amount` (e.g. 36000 for "HKD 36,000"). Put all of these on ONE `terms` entry when they come from the same clause. Never output 0 for a figure that is written in the contract.
 - `exit_rules`:
   * `lock_in`: Set `allow_termination = false` and `applies_before_month` (e.g., 12 if "before Month 12", 6 if "before Month 6").
   * `break_clause`: Set `allow_termination = true`, `applies_from_month`, `required_notice_days`, `penalty_in_rent_months`, and `deposit_refundable_if_conditions_met` (`true` if full deposit refund is promised upon meeting conditions).
@@ -24,6 +38,43 @@ FIELD MAPPING GUIDE:
   * `early_exit_penalty`: Use when a clause specifies an early-exit rent penalty independently.
 - `renewal_rules`: Extract `auto_renew` (`true`/`false`), `opt_out_notice_days`, `rent_increase_percent`, and `max_legal_or_agreed_increase_percent` (only if explicitly stated).
 - `late_payment_rules`: Extract `grace_period_days`, `daily_late_fee_amount`, `daily_late_fee_percent`, and `max_late_fee_cap` (leave `null` if uncapped or not mentioned)."""
+
+
+def _positive(value: float | int | None) -> bool:
+    return value is not None and float(value) > 0
+
+
+def check_ir_completeness(masked_text: str, ir: TenancyContractIR) -> None:
+    """Raise IRCompletenessError when the IR silently drops rent/deposit figures stated in text.
+
+    Guards the Neural-to-Symbolic bottleneck: a schema-valid IR with `monthly_rent = null/0`
+    makes Z3 compute every financial value as 0 (HKD 0.00 exposure, no traps) even though
+    contradictions are still detected.
+    """
+    problems: list[str] = []
+
+    mentions_rent_amount = bool(
+        _RENT_WORD_RE.search(masked_text) and _CURRENCY_AMOUNT_RE.search(masked_text)
+    )
+    if mentions_rent_amount and not any(_positive(t.monthly_rent) for t in ir.terms):
+        problems.append(
+            "The contract states a rent amount in currency, but no `terms` entry has a "
+            "positive `monthly_rent`. Extract `monthly_rent` (e.g. 18000 for 'HKD 18,000') "
+            "and `currency` verbatim."
+        )
+
+    if _DEPOSIT_QUANTITY_RE.search(masked_text) and not any(
+        _positive(t.security_deposit_months) or _positive(t.security_deposit_amount)
+        for t in ir.terms
+    ):
+        problems.append(
+            "The contract states a security deposit quantity, but both "
+            "`security_deposit_months` and `security_deposit_amount` are null/0. Extract "
+            "them verbatim (e.g. 2 months and/or 36000)."
+        )
+
+    if problems:
+        raise IRCompletenessError(" ".join(problems))
 
 
 def formalize_contract(
@@ -55,6 +106,7 @@ def formalize_contract(
     ir, input_tokens, output_tokens, latency_ms = llm_client.extract_structured_ir(
         system_prompt=FORMALIZER_SYSTEM_PROMPT,
         user_prompt=user_prompt,
+        semantic_validator=lambda candidate: check_ir_completeness(masked_text, candidate),
     )
 
     if not ir.contract_title.strip():

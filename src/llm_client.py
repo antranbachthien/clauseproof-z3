@@ -6,7 +6,7 @@ import os
 import random
 import re
 import time
-from typing import Any
+from typing import Any, Callable
 
 from google import genai
 from google.genai import types
@@ -35,6 +35,8 @@ _PERMANENT_KEYWORDS = (
 )
 _TRANSIENT_KEYWORDS = (
     "503",
+    "504",
+    "DEADLINE_EXCEEDED",
     "UNAVAILABLE",
     "429",
     "RESOURCE_EXHAUSTED",
@@ -46,6 +48,19 @@ _TRANSIENT_KEYWORDS = (
     "TEMPORARILY UNAVAILABLE",
     "OVERLOADED",
 )
+
+
+def _is_timeout_error(exc: Exception) -> bool:
+    """Return True for slow server/socket timeouts (e.g. 504 DEADLINE_EXCEEDED)."""
+    if isinstance(exc, TimeoutError):
+        return True
+    status_code = getattr(exc, "code", None)
+    if status_code is None:
+        status_code = getattr(exc, "status_code", None)
+    if status_code == 504:
+        return True
+    msg_upper = str(exc).upper()
+    return any(kw in msg_upper for kw in ("504", "DEADLINE_EXCEEDED", "TIMED OUT", "TIMEOUT"))
 
 
 def _is_transient_error(exc: Exception) -> bool:
@@ -72,6 +87,10 @@ def _is_transient_error(exc: Exception) -> bool:
 
 class LLMClientError(Exception):
     """Raised when Gemini configuration, API call, or schema validation fails."""
+
+
+class IRCompletenessError(ValueError):
+    """Raised by a semantic validator when a schema-valid IR silently drops required facts."""
 
 
 class GeminiLLMClient:
@@ -128,7 +147,13 @@ class GeminiLLMClient:
             )
 
         try:
-            self._client = genai.Client(api_key=resolved_key)
+            self._client = genai.Client(
+                api_key=resolved_key,
+                http_options=types.HttpOptions(
+                    timeout=60000,
+                    retry_options=types.HttpRetryOptions(attempts=1),
+                ),
+            )
         except Exception as exc:
             raise LLMClientError(f"Failed to initialize Gemini client: {exc}") from exc
 
@@ -157,6 +182,13 @@ class GeminiLLMClient:
                     config=config,
                 )
             except Exception as exc:
+                # Avoid multiplying 60s server timeouts on the primary model when a fast fallback exists.
+                if (
+                    _is_timeout_error(exc)
+                    and model_name == self.model_name
+                    and self.fallback_model_name
+                ):
+                    raise
                 if _is_transient_error(exc) and attempt < self.max_transient_retries:
                     base_delay = min(self.retry_base_delay_sec * (2**attempt), 6.0)
                     jitter = random.uniform(0.0, 0.25)
@@ -195,8 +227,13 @@ class GeminiLLMClient:
         system_prompt: str,
         user_prompt: str,
         max_retries: int = 2,
+        semantic_validator: Callable[[TenancyContractIR], None] | None = None,
     ) -> tuple[TenancyContractIR, int, int, float]:
-        """Call Gemini with Structured Outputs and retry on Pydantic ValidationError."""
+        """Call Gemini with Structured Outputs and retry on Pydantic or semantic validation errors.
+
+        `semantic_validator` (optional) receives each schema-valid IR and raises
+        `IRCompletenessError` when required facts (e.g. monthly rent) were silently dropped.
+        """
         config = types.GenerateContentConfig(
             response_mime_type="application/json",
             response_schema=TenancyContractIR,
@@ -233,6 +270,8 @@ class GeminiLLMClient:
             else:
                 try:
                     validated_ir = TenancyContractIR.model_validate_json(raw_text)
+                    if semantic_validator is not None:
+                        semantic_validator(validated_ir)
                     return (
                         validated_ir,
                         total_input_tokens,
@@ -243,15 +282,30 @@ class GeminiLLMClient:
                     last_error = exc
 
             if attempt < max_retries:
-                current_prompt = (
-                    f"{user_prompt}\n\n"
-                    f"--- VALIDATION ERROR ON PREVIOUS ATTEMPT ({attempt + 1}) ---\n"
-                    f"Your previous JSON output failed Pydantic validation:\n"
-                    f"{last_error}\n\n"
-                    f"Previous invalid output:\n{raw_text or '<empty>'}\n\n"
-                    f"Fix ONLY the JSON structure/types to satisfy TenancyContractIR strictly. "
-                    f"Return valid JSON only."
-                )
+                if isinstance(last_error, IRCompletenessError):
+                    current_prompt = (
+                        f"{user_prompt}\n\n"
+                        f"--- VALIDATION ERROR ON PREVIOUS ATTEMPT ({attempt + 1}) ---\n"
+                        f"Your previous JSON was schema-valid but INCOMPLETE:\n"
+                        f"{last_error}\n\n"
+                        f"Previous incomplete output:\n{raw_text}\n\n"
+                        f"Re-extract the FULL TenancyContractIR. Copy every stated figure verbatim "
+                        f"from the contract text: `monthly_rent`, `currency`, `security_deposit_months` "
+                        f"and/or `security_deposit_amount`, `lease_duration_months`, and every penalty "
+                        f"(`penalty_in_rent_months`) and forfeiture ratio (`forfeit_deposit_ratio`). "
+                        f"Never output 0 or null for a figure that is explicitly written in the text. "
+                        f"Return valid JSON only."
+                    )
+                else:
+                    current_prompt = (
+                        f"{user_prompt}\n\n"
+                        f"--- VALIDATION ERROR ON PREVIOUS ATTEMPT ({attempt + 1}) ---\n"
+                        f"Your previous JSON output failed Pydantic validation:\n"
+                        f"{last_error}\n\n"
+                        f"Previous invalid output:\n{raw_text or '<empty>'}\n\n"
+                        f"Fix ONLY the JSON structure/types to satisfy TenancyContractIR strictly. "
+                        f"Return valid JSON only."
+                    )
 
         raise LLMClientError(
             f"Failed to produce valid TenancyContractIR after {max_retries + 1} attempts: {last_error}"

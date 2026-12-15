@@ -24,6 +24,10 @@ class TermClause(BaseModel):
     monthly_rent: Optional[float] = None
     currency: Optional[str] = "HKD"
     security_deposit_months: Optional[float] = None
+    security_deposit_amount: Optional[float] = Field(
+        default=None,
+        description="Security deposit as an absolute currency amount if stated (e.g. 36000 for 'HKD 36,000')",
+    )
 
 
 class ExitRuleClause(BaseModel):

@@ -73,14 +73,15 @@ def test_initial_app_load_and_sidebar_controls() -> None:
     caption_text = " ".join(cap.value for cap in at.sidebar.caption)
     assert "not formal legal advice" in caption_text.lower()
 
+    # Main canvas uses an unboxed editorial landing state (no duplicate Verify Sample buttons)
     main_buttons = [btn.label for btn in at.button]
-    assert "Verify Sample 1" in main_buttons
-    assert "Verify Sample 2" in main_buttons
-    assert "Verify Sample 3" in main_buttons
+    assert "Verify Sample 1" not in main_buttons
 
     main_markdown = " ".join(md.value for md in at.markdown)
-    assert "Quick-Start Hong Kong Tenancy Samples" in main_markdown
-    assert "Choose a Contract" in main_markdown
+    assert "Verify residential leases before you sign" in main_markdown
+    assert "1. Local PII Shield" in main_markdown
+    assert "Sample 1: Conflicting Break Clause" in main_markdown
+    assert "Sample 3: Clean Fair Standard Lease" in main_markdown
 
 
 @pytest.mark.parametrize(
@@ -143,6 +144,12 @@ def test_all_three_samples_render_four_tabs_and_interactive_controls(
     # Move all 3 What-If sliders (0 LLM calls, instant recalculation)
     at.slider(key="whatif_exit_month").set_value(4).run()
     assert not at.exception
+    if expected_status == "CRITICAL_CONFLICT":
+        # Lock-in/conflicting scenario must never render the green safe loss banner
+        rendered_html = " ".join(
+            md.value for md in at.markdown if "<style>" not in md.value
+        )
+        assert "cp-loss-highlight-safe" not in rendered_html
     at.slider(key="whatif_notice_days").set_value(45).run()
     assert not at.exception
     at.slider(key="whatif_late_days").set_value(12).run()

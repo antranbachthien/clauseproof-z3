@@ -9,8 +9,8 @@ from typing import List
 import pytest
 
 from src.config import resolve_default_fallback_model
-from src.formalizer import formalize_contract
-from src.llm_client import GeminiLLMClient, LLMClientError
+from src.formalizer import check_ir_completeness, formalize_contract
+from src.llm_client import GeminiLLMClient, IRCompletenessError, LLMClientError
 from src.pdf_parser import (
     ContractParseError,
     format_pages_with_markers,
@@ -30,6 +30,7 @@ from src.tools import (
     analyze_contract_file,
     draft_redline_email,
     run_pii_shield,
+    run_z3_verification,
     simulate_what_if,
 )
 
@@ -395,6 +396,96 @@ def test_formalizer_self_correction_retry_and_guards() -> None:
     )
     with pytest.raises(LLMClientError):
         formalize_contract(pii_result=pii_result, llm_client=always_bad)
+
+
+def test_formalizer_rejects_missing_monthly_rent_and_recovers_on_retry() -> None:
+    """Regression for the live 'HKD 0.00' bug: schema-valid IR with null/0 rent must be retried."""
+    pages = parse_file(SAMPLES_DIR / "sample_1_conflict_break_deposit.pdf")
+    pii_result = run_pii_shield(pages)
+    assert "HKD 18,000" in pii_result.masked_text
+
+    good_ir = _sample_1_ir()
+    rent_none_ir = good_ir.model_copy(
+        update={"terms": [good_ir.terms[0].model_copy(update={"monthly_rent": None})]}
+    )
+    rent_zero_ir = good_ir.model_copy(
+        update={"terms": [good_ir.terms[0].model_copy(update={"monthly_rent": 0.0})]}
+    )
+
+    # The un-guarded failure mode: conflicts survive but every financial value collapses to 0.
+    broken_report = run_z3_verification(rent_none_ir)
+    assert len(broken_report.conflicts) == 3
+    assert broken_report.worst_case_traps == []
+
+    fake_sdk = _FakeGenAIClient(
+        [
+            _make_response(rent_none_ir.model_dump_json(), prompt_tokens=100, candidate_tokens=40),
+            _make_response(rent_zero_ir.model_dump_json(), prompt_tokens=100, candidate_tokens=40),
+            _make_response(good_ir.model_dump_json(), prompt_tokens=100, candidate_tokens=60),
+        ]
+    )
+    llm_client = GeminiLLMClient(client=fake_sdk)
+    ir, metrics = formalize_contract(pii_result=pii_result, llm_client=llm_client)
+
+    assert len(fake_sdk.models.calls) == 3
+    for retry_call in fake_sdk.models.calls[1:]:
+        assert "schema-valid but INCOMPLETE" in retry_call["contents"]
+        assert "monthly_rent" in retry_call["contents"]
+    assert metrics["input_tokens"] == 300
+    assert ir.terms[0].monthly_rent == 18000.0
+
+    report = run_z3_verification(ir)
+    assert report.status == "CRITICAL_CONFLICT"
+    assert len(report.conflicts) == 3
+    assert len(report.worst_case_traps) == 1
+    assert report.worst_case_traps[0].calculated_loss == 54000.0
+
+    sim = simulate_what_if(ir, exit_month=6, notice_days=30, late_days=0)
+    assert sim.initial_deposit == 36000.0
+    assert sim.early_exit_penalty == 18000.0
+    assert sim.forfeited_deposit == 36000.0
+
+    # Missing deposit (months AND amount) on a contract that states one is also rejected.
+    with pytest.raises(IRCompletenessError, match="security_deposit"):
+        check_ir_completeness(
+            pii_result.masked_text,
+            good_ir.model_copy(
+                update={
+                    "terms": [good_ir.terms[0].model_copy(update={"security_deposit_months": None})]
+                }
+            ),
+        )
+
+    # If the model never recovers, fail loudly instead of silently showing HKD 0.00.
+    never_recovers = GeminiLLMClient(
+        client=_FakeGenAIClient(
+            [_make_response(rent_zero_ir.model_dump_json(), 10, 5) for _ in range(3)]
+        )
+    )
+    with pytest.raises(LLMClientError, match="monthly_rent"):
+        formalize_contract(pii_result=pii_result, llm_client=never_recovers)
+
+
+def test_z3_base_terms_ignore_zero_placeholders_and_derive_deposit_from_amount() -> None:
+    """A 0-rent placeholder entry must not shadow the real rent; amount-only deposits are derived."""
+    good_ir = _sample_1_ir()
+    base = good_ir.terms[0]
+    split_ir = good_ir.model_copy(
+        update={
+            "terms": [
+                base.model_copy(update={"monthly_rent": 0.0, "security_deposit_months": 0.0}),
+                base.model_copy(
+                    update={"security_deposit_months": None, "security_deposit_amount": 36000.0}
+                ),
+            ]
+        }
+    )
+    report = run_z3_verification(split_ir)
+    assert len(report.worst_case_traps) == 1
+    assert report.worst_case_traps[0].calculated_loss == 54000.0
+    sim = simulate_what_if(split_ir, exit_month=6, notice_days=30, late_days=0)
+    assert sim.initial_deposit == 36000.0
+    assert sim.forfeited_deposit == 36000.0
 
 
 def test_end_to_end_pipeline_and_redline_email_with_mocked_llm() -> None:

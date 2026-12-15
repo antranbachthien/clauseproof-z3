@@ -51,17 +51,26 @@ def _extract_base_terms(ir: TenancyContractIR) -> Tuple[int, float, float, str]:
     lease_duration: Optional[int] = None
     monthly_rent: Optional[float] = None
     deposit_months: Optional[float] = None
+    deposit_amount: Optional[float] = None
     currency: Optional[str] = None
 
+    # Prefer the first POSITIVE value: the LLM may split terms across several entries and
+    # emit 0 placeholders on some, which must not shadow the real figure on a later entry.
     for term in ir.terms:
-        if lease_duration is None and term.lease_duration_months is not None:
+        if lease_duration is None and term.lease_duration_months is not None and term.lease_duration_months > 0:
             lease_duration = term.lease_duration_months
-        if monthly_rent is None and term.monthly_rent is not None:
+        if monthly_rent is None and term.monthly_rent is not None and term.monthly_rent > 0:
             monthly_rent = term.monthly_rent
-        if deposit_months is None and term.security_deposit_months is not None:
+        if deposit_months is None and term.security_deposit_months is not None and term.security_deposit_months > 0:
             deposit_months = term.security_deposit_months
+        if deposit_amount is None and term.security_deposit_amount is not None and term.security_deposit_amount > 0:
+            deposit_amount = term.security_deposit_amount
         if currency is None and term.currency:
             currency = term.currency
+
+    # Derive deposit months from an absolute deposit amount when only the amount is stated.
+    if deposit_months is None and deposit_amount is not None and monthly_rent:
+        deposit_months = deposit_amount / monthly_rent
 
     return (
         lease_duration if lease_duration is not None and lease_duration > 0 else DEFAULT_LEASE_DURATION_MONTHS,

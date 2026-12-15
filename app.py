@@ -48,36 +48,6 @@ SAMPLE_CONTRACTS: dict[str, Path] = {
     ),
 }
 
-_SAMPLE_QUICK_META: list[dict[str, str]] = [
-    {
-        "label": "Sample 1: Conflicting Break Clause & Deposit Trap",
-        "badge": "CONFLICT SAMPLE",
-        "tone": "red",
-        "title": "Break Clause & Deposit Trap",
-        "desc": "Lock-in rule collides with break clause and 100% deposit forfeiture.",
-        "btn": "Verify Sample 1",
-        "key": "quick_verify_1",
-    },
-    {
-        "label": "Sample 2: Hidden Auto-Renewal & Uncapped Late Fee",
-        "badge": "TRAP SAMPLE",
-        "tone": "amber",
-        "title": "Renewal & Uncapped Late Fee",
-        "desc": "Silent renewal rent escalation paired with uncapped daily late fees.",
-        "btn": "Verify Sample 2",
-        "key": "quick_verify_2",
-    },
-    {
-        "label": "Sample 3: Clean Fair Standard Lease",
-        "badge": "CLEAN SAMPLE",
-        "tone": "green",
-        "title": "Clean Fair Standard Lease",
-        "desc": "Consistent notice rules, refundable deposit, and bounded late-fee caps.",
-        "btn": "Verify Sample 3",
-        "key": "quick_verify_3",
-    },
-]
-
 _THEME_CSS = """
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
@@ -147,51 +117,65 @@ header[data-testid="stHeader"] {
     border-bottom: 1px solid var(--border-hairline);
 }
 
+[data-testid="stMainBlockContainer"],
 .main .block-container {
-    max-width: 1180px;
-    padding-top: 0.75rem;
-    padding-bottom: 2.25rem;
+    max-width: 1120px;
+    padding-top: 3.25rem !important;
+    padding-bottom: 2.5rem;
 }
 
-/* Sidebar Styling */
+/* Sidebar Styling — Compact Vertical Rhythm */
 [data-testid="stSidebar"] {
     background-color: var(--bg-sidebar);
     border-right: 1px solid var(--border-hairline);
 }
 
 [data-testid="stSidebar"] .block-container {
-    padding-top: 1.5rem;
-    padding-bottom: 2rem;
+    padding-top: 1rem;
+    padding-bottom: 1.25rem;
+}
+
+[data-testid="stSidebar"] [data-testid="stVerticalBlock"] {
+    gap: 0.55rem;
+}
+
+[data-testid="stSidebar"] [data-testid="stRadio"] label {
+    padding-top: 0.14rem;
+    padding-bottom: 0.14rem;
+}
+
+[data-testid="stSidebar"] [data-testid="stFileUploader"] section {
+    padding: 0.45rem 0.65rem;
 }
 
 .cp-sidebar-brand {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    margin-bottom: 0.2rem;
+    gap: 0.45rem;
+    margin-bottom: 0.1rem;
 }
 
 .cp-sidebar-brand-name {
-    font-size: 1.15rem;
+    font-size: 1.1rem;
     font-weight: 700;
     letter-spacing: -0.02em;
     color: var(--ink-primary);
 }
 
 .cp-sidebar-sub {
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     color: var(--ink-secondary);
-    line-height: 1.4;
-    margin-bottom: 0.75rem;
+    line-height: 1.35;
+    margin-bottom: 0.35rem;
 }
 
 .cp-sidebar-section {
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--ink-secondary);
-    margin: 0.85rem 0 0.4rem 0;
+    margin: 0.45rem 0 0.15rem 0;
 }
 
 /* Buttons */
@@ -202,10 +186,10 @@ header[data-testid="stHeader"] {
     border: 1px solid var(--brand-navy);
     border-radius: var(--radius-md);
     font-weight: 600;
-    font-size: 0.9rem;
-    padding: 0.5rem 1rem;
+    font-size: 0.89rem;
+    padding: 0.48rem 0.95rem;
     cursor: pointer;
-    transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+    transition: background-color 180ms ease, border-color 180ms ease;
 }
 
 [data-testid="stBaseButton-primary"]:hover,
@@ -223,7 +207,7 @@ header[data-testid="stHeader"] {
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-md);
     font-weight: 600;
-    font-size: 0.88rem;
+    font-size: 0.87rem;
     cursor: pointer;
     transition: background-color 180ms ease, border-color 180ms ease;
 }
@@ -247,17 +231,17 @@ header[data-testid="stHeader"] {
 [data-baseweb="tab-list"] {
     gap: 0.35rem;
     border-bottom: 1px solid var(--border-hairline);
-    margin-bottom: 1.15rem;
+    margin-bottom: 1.1rem;
     background: transparent;
 }
 
 [data-baseweb="tab"] {
-    height: 2.65rem;
-    padding: 0 1rem;
+    height: 2.6rem;
+    padding: 0 0.95rem;
     border-radius: var(--radius-sm) var(--radius-sm) 0 0;
     color: var(--ink-secondary);
     font-weight: 500;
-    font-size: 0.92rem;
+    font-size: 0.91rem;
     background: transparent;
     cursor: pointer;
     transition: color 160ms ease, background-color 160ms ease;
@@ -322,50 +306,32 @@ code, pre {
 
 /* Persistent Top Header */
 .cp-topbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    padding-bottom: 0.55rem;
-    margin-bottom: 0.7rem;
+    padding-bottom: 0.75rem;
+    margin-bottom: 1.15rem;
     border-bottom: 1px solid var(--border-hairline);
 }
 
-.cp-topbar-left {
-    display: flex;
-    flex-direction: column;
-    gap: 0.28rem;
-}
-
-.cp-wordmark-row {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    flex-wrap: wrap;
-}
-
 .cp-wordmark {
-    font-size: 1.45rem;
+    font-size: 1.4rem;
     font-weight: 800;
     letter-spacing: -0.03em;
     color: var(--ink-primary);
-    line-height: 1.1;
+    line-height: 1.15;
+    margin-bottom: 0.2rem;
 }
 
 .cp-subtitle {
-    font-size: 0.94rem;
+    font-size: 0.93rem;
     color: var(--ink-secondary);
     line-height: 1.45;
     max-width: 72ch;
 }
 
-/* Reusable Semantic Pills */
+/* Semantic Status Pills (Restrained — Used Only for True Status & 0-Token Signal) */
 .cp-pill {
     display: inline-flex;
     align-items: center;
-    gap: 0.3rem;
-    padding: 0.2rem 0.58rem;
+    padding: 0.18rem 0.56rem;
     border-radius: 999px;
     font-size: 0.72rem;
     font-weight: 700;
@@ -399,127 +365,100 @@ code, pre {
     border: 1px solid var(--green-border);
 }
 
-.cp-pill-neutral {
-    background: var(--bg-subtle);
-    color: var(--ink-secondary);
-    border: 1px solid var(--border-hairline);
-}
-
 .cp-mono {
     font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
     font-variant-numeric: tabular-nums;
 }
 
-/* Onboarding Hero & Quickstart */
-.cp-hero-card {
-    background: var(--bg-surface);
-    border: 1px solid var(--border-hairline);
-    border-radius: var(--radius-lg);
-    padding: 0.9rem 1.15rem;
-    margin-bottom: 0.7rem;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-}
-
-.cp-hero-title {
-    font-size: 1.12rem;
+/* Clean Unboxed Editorial Landing State */
+.cp-landing-title {
+    font-size: 1.35rem;
     font-weight: 700;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
     color: var(--ink-primary);
-    margin-bottom: 0.3rem;
+    margin: 0.25rem 0 0.55rem 0;
 }
 
-.cp-hero-copy {
-    font-size: 0.89rem;
-    line-height: 1.5;
+.cp-landing-copy {
+    font-size: 0.95rem;
+    line-height: 1.62;
     color: var(--ink-secondary);
-    max-width: 75ch;
-    margin: 0;
+    max-width: 72ch;
+    margin: 0 0 1.25rem 0;
 }
 
-.cp-steps-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.75rem;
-    margin-bottom: 0.7rem;
-}
-
-.cp-step-card {
-    background: var(--bg-surface);
-    border: 1px solid var(--border-hairline);
-    border-radius: var(--radius-lg);
-    padding: 0.78rem 0.95rem;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
-}
-
-.cp-step-num {
-    display: inline-block;
-    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-    font-size: 0.74rem;
+.cp-pipeline-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.8rem;
+    padding: 0.75rem 0;
+    margin-bottom: 1.35rem;
+    border-top: 1px solid var(--border-hairline);
+    border-bottom: 1px solid var(--border-hairline);
+    font-size: 0.86rem;
+    color: var(--ink-primary);
     font-weight: 600;
-    color: var(--brand-navy);
-    background: var(--brand-navy-soft);
-    border: 1px solid var(--brand-navy-border);
-    border-radius: var(--radius-sm);
-    padding: 0.1rem 0.4rem;
-    margin-bottom: 0.32rem;
 }
 
-.cp-step-title {
-    font-size: 0.92rem;
-    font-weight: 700;
-    color: var(--ink-primary);
-    margin-bottom: 0.22rem;
+.cp-pipeline-arrow {
+    color: var(--ink-muted);
+    font-weight: 400;
 }
 
-.cp-step-desc {
-    font-size: 0.82rem;
-    line-height: 1.42;
-    color: var(--ink-secondary);
-    margin: 0;
-}
-
-.cp-section-heading {
-    font-size: 0.76rem;
+.cp-samples-heading {
+    font-size: 0.78rem;
     font-weight: 700;
     letter-spacing: 0.05em;
     text-transform: uppercase;
     color: var(--ink-secondary);
-    margin: 0.2rem 0 0.45rem 0;
+    margin: 0 0 0.55rem 0;
 }
 
-.cp-sample-card {
+.cp-sample-table {
+    width: 100%;
+    border-collapse: collapse;
     background: var(--bg-surface);
     border: 1px solid var(--border-hairline);
-    border-radius: var(--radius-lg);
-    padding: 0.82rem 0.95rem;
-    margin-bottom: 0.45rem;
-    min-height: 8.3rem;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    border-radius: var(--radius-md);
+    overflow: hidden;
 }
 
-.cp-sample-title {
-    font-size: 0.96rem;
+.cp-sample-table th {
+    text-align: left;
+    font-size: 0.74rem;
     font-weight: 700;
-    color: var(--ink-primary);
-    margin: 0.5rem 0 0.3rem 0;
-    line-height: 1.3;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ink-secondary);
+    background: var(--bg-subtle);
+    padding: 0.65rem 0.9rem;
+    border-bottom: 1px solid var(--border-hairline);
 }
 
-.cp-sample-desc {
-    font-size: 0.84rem;
+.cp-sample-table td {
+    padding: 0.75rem 0.9rem;
+    border-bottom: 1px solid var(--border-hairline);
+    font-size: 0.87rem;
     color: var(--ink-secondary);
-    line-height: 1.45;
-    margin: 0;
+    vertical-align: top;
+    line-height: 1.5;
+}
+
+.cp-sample-table tr:last-child td {
+    border-bottom: none;
+}
+
+.cp-sample-name {
+    font-weight: 600;
+    color: var(--ink-primary);
 }
 
 /* Sidebar Telemetry Box */
 .cp-telemetry-box {
     border: 1px solid var(--border-hairline);
     border-radius: var(--radius-md);
-    padding: 0.5rem 0.75rem;
+    padding: 0.45rem 0.7rem;
     background: var(--bg-surface);
 }
 
@@ -528,8 +467,8 @@ code, pre {
     justify-content: space-between;
     align-items: baseline;
     gap: 0.5rem;
-    font-size: 0.82rem;
-    padding: 0.36rem 0;
+    font-size: 0.8rem;
+    padding: 0.3rem 0;
     border-bottom: 1px solid var(--border-hairline);
 }
 
@@ -544,7 +483,7 @@ code, pre {
 
 .cp-telemetry-val {
     font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     color: var(--ink-primary);
@@ -558,8 +497,8 @@ code, pre {
     border: 1px solid var(--border-hairline);
     border-left-width: 4px;
     border-radius: var(--radius-lg);
-    padding: 1.1rem 1.35rem;
-    margin-bottom: 0.95rem;
+    padding: 1.05rem 1.3rem;
+    margin-bottom: 0.9rem;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
@@ -573,14 +512,7 @@ code, pre {
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
-    margin-bottom: 0.5rem;
-}
-
-.cp-verdict-badges {
-    display: flex;
-    align-items: center;
-    gap: 0.45rem;
-    flex-wrap: wrap;
+    margin-bottom: 0.45rem;
 }
 
 .cp-verdict-source {
@@ -590,14 +522,14 @@ code, pre {
 }
 
 .cp-verdict-title {
-    font-size: 1.12rem;
+    font-size: 1.1rem;
     font-weight: 700;
     color: var(--ink-primary);
     margin-bottom: 0.25rem;
 }
 
 .cp-verdict-headline {
-    font-size: 0.93rem;
+    font-size: 0.92rem;
     color: var(--ink-secondary);
     line-height: 1.5;
     max-width: 75ch;
@@ -606,8 +538,8 @@ code, pre {
 .cp-kpi-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.8rem;
-    margin-bottom: 1.25rem;
+    gap: 0.75rem;
+    margin-bottom: 1.2rem;
 }
 
 .cp-kpi-tile {
@@ -619,7 +551,7 @@ code, pre {
 }
 
 .cp-kpi-label {
-    font-size: 0.76rem;
+    font-size: 0.75rem;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -646,16 +578,22 @@ code, pre {
 /* Tab 1 Audit Cards & Legal Quotes */
 .cp-group-header {
     display: flex;
-    align-items: center;
-    gap: 0.55rem;
-    margin: 1.15rem 0 0.65rem 0;
+    align-items: baseline;
+    gap: 0.45rem;
+    margin: 1.1rem 0 0.6rem 0;
 }
 
 .cp-group-title {
-    font-size: 1.05rem;
+    font-size: 1.04rem;
     font-weight: 700;
     color: var(--ink-primary);
     letter-spacing: -0.01em;
+}
+
+.cp-group-count {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    font-size: 0.84rem;
+    color: var(--ink-muted);
 }
 
 .cp-audit-card {
@@ -663,8 +601,8 @@ code, pre {
     border: 1px solid var(--border-hairline);
     border-left-width: 3.5px;
     border-radius: var(--radius-md);
-    padding: 1rem 1.2rem;
-    margin-bottom: 0.7rem;
+    padding: 0.95rem 1.15rem;
+    margin-bottom: 0.65rem;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
 }
 
@@ -712,7 +650,7 @@ code, pre {
 
 .cp-legal-quote {
     margin: 0.45rem 0 0.6rem 0;
-    padding: 0.7rem 0.95rem;
+    padding: 0.68rem 0.95rem;
     background: var(--bg-subtle);
     border: 1px solid var(--border-hairline);
     border-left: 2.5px solid var(--border-strong);
@@ -723,14 +661,14 @@ code, pre {
 .cp-clause-badge {
     display: inline-block;
     font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-    font-size: 0.74rem;
+    font-size: 0.73rem;
     font-weight: 600;
     color: var(--brand-navy);
     background: var(--brand-navy-soft);
     border: 1px solid var(--brand-navy-border);
     border-radius: 4px;
-    padding: 0.1rem 0.45rem;
-    margin-bottom: 0.35rem;
+    padding: 0.08rem 0.42rem;
+    margin-bottom: 0.32rem;
     text-transform: uppercase;
 }
 
@@ -752,8 +690,8 @@ code, pre {
     background: var(--bg-surface);
     border: 1px solid var(--border-hairline);
     border-radius: var(--radius-md);
-    padding: 0.7rem 1rem;
-    margin-bottom: 0.85rem;
+    padding: 0.68rem 1rem;
+    margin-bottom: 0.8rem;
 }
 
 .cp-sim-verdict {
@@ -765,7 +703,7 @@ code, pre {
     background: var(--bg-surface);
     border: 1px solid var(--border-hairline);
     border-radius: var(--radius-md);
-    padding: 0.85rem 1.05rem;
+    padding: 0.82rem 1rem;
     margin: 0.75rem 0;
 }
 
@@ -773,13 +711,23 @@ code, pre {
     border: 1px solid var(--red-border);
     background: var(--red-bg);
     border-radius: var(--radius-md);
-    padding: 0.9rem 1.15rem;
+    padding: 0.88rem 1.15rem;
     margin-bottom: 0.8rem;
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
     gap: 0.5rem;
+}
+
+.cp-loss-highlight-warn {
+    border-color: var(--amber-border);
+    background: var(--amber-bg);
+}
+
+.cp-loss-highlight-neutral {
+    border-color: var(--border-strong);
+    background: var(--bg-subtle);
 }
 
 .cp-loss-highlight-safe {
@@ -790,14 +738,14 @@ code, pre {
 .cp-loss-amount {
     font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
     font-variant-numeric: tabular-nums;
-    font-size: 1.55rem;
+    font-size: 1.5rem;
     font-weight: 700;
     color: var(--red-ink);
 }
 
-.cp-loss-amount-safe {
-    color: var(--green-ink);
-}
+.cp-loss-amount-warn { color: var(--amber-ink); }
+.cp-loss-amount-neutral { color: var(--ink-primary); }
+.cp-loss-amount-safe { color: var(--green-ink); }
 
 .cp-fin-grid {
     display: grid;
@@ -831,20 +779,26 @@ code, pre {
     white-space: nowrap;
 }
 
-/* Tab 3 & 4 Section Cards */
+/* Tab 3 & 4 Section Headers */
 .cp-layer-header {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: baseline;
     justify-content: space-between;
     gap: 0.5rem;
-    margin: 0.4rem 0 0.75rem 0;
+    margin: 0.35rem 0 0.7rem 0;
 }
 
 .cp-layer-title {
-    font-size: 1.05rem;
+    font-size: 1.04rem;
     font-weight: 700;
     color: var(--ink-primary);
+}
+
+.cp-layer-meta {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    font-size: 0.78rem;
+    color: var(--ink-muted);
 }
 
 .cp-stat-pair {
@@ -854,8 +808,14 @@ code, pre {
     margin-bottom: 0.85rem;
 }
 
+.cp-privacy-note {
+    font-size: 0.78rem;
+    color: var(--green-ink);
+    font-weight: 600;
+    margin-top: -0.2rem;
+}
+
 @media (max-width: 980px) {
-    .cp-steps-grid,
     .cp-kpi-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -865,7 +825,6 @@ code, pre {
 }
 
 @media (max-width: 640px) {
-    .cp-steps-grid,
     .cp-kpi-grid,
     .cp-fin-grid,
     .cp-stat-pair {
@@ -896,17 +855,10 @@ def _init_session_state() -> None:
         "model_name": MODEL_NAME,
         "used_fallback_model": False,
         "pipeline_error": None,
-        "_run_pending_sample": None,
     }
     for key, value in defaults.items():
         if key not in st.session_state:
             st.session_state[key] = value
-
-
-def _queue_quick_sample(sample_label: str) -> None:
-    """Sync sidebar sample radio and queue verification from main canvas quick-start buttons."""
-    st.session_state["selected_sample"] = sample_label
-    st.session_state["_run_pending_sample"] = sample_label
 
 
 def _get_display_lease_duration(ir: TenancyContractIR) -> int:
@@ -998,8 +950,8 @@ def build_what_if_chart(
         )
     )
 
-    max_y = max(max(losses, default=0.0), max(refunds, default=0.0), 1.0)
-    y_upper = max_y * 1.22
+    max_y = max(max(losses, default=0.0), max(refunds, default=0.0))
+    y_upper = max_y * 1.22 if max_y > 0 else 1000.0
 
     fig.add_vline(
         x=selected_exit_month,
@@ -1241,7 +1193,7 @@ def _render_sidebar_telemetry(slot: Any) -> None:
     llm_latency_display = f"{report.llm_latency_ms:,.0f} ms"
     z3_solve_display = f"{report.z3_solve_time_ms:.2f} ms"
     with slot.container():
-        st.markdown('<div class="cp-sidebar-section">4. Run Telemetry</div>', unsafe_allow_html=True)
+        st.markdown('<div class="cp-sidebar-section">Run Telemetry</div>', unsafe_allow_html=True)
         st.markdown(
             f"""
             <div class="cp-telemetry-box">
@@ -1272,12 +1224,12 @@ def _render_sidebar_telemetry(slot: Any) -> None:
 
 
 def _render_sidebar() -> tuple[Any, str, str, bool, Any]:
-    """Render clean 5-part sidebar control panel and return input controls + telemetry slot."""
+    """Render compact sidebar control panel and return input controls + telemetry slot."""
     with st.sidebar:
         st.markdown(
             """
             <div class="cp-sidebar-brand">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                     <path d="M12 3L4 7v5c0 5 3.4 9.3 8 10.5 4.6-1.2 8-5.5 8-10.5V7l-8-4z"
                           stroke="#1E3A8A" stroke-width="1.8" stroke-linejoin="round"/>
                     <path d="M9 12.2l2 2 4-4.2" stroke="#1E3A8A" stroke-width="1.8"
@@ -1285,9 +1237,7 @@ def _render_sidebar() -> tuple[Any, str, str, bool, Any]:
                 </svg>
                 <span class="cp-sidebar-brand-name">ClauseProof</span>
             </div>
-            <div class="cp-sidebar-sub">
-                Neuro-Symbolic Lease Verifier<br/>Local PII Shield &middot; Gemini &middot; Z3 SMT
-            </div>
+            <div class="cp-sidebar-sub">Local PII Shield &middot; Gemini &middot; Z3 SMT</div>
             """,
             unsafe_allow_html=True,
         )
@@ -1306,10 +1256,7 @@ def _render_sidebar() -> tuple[Any, str, str, bool, Any]:
         )
         if uploaded_file is not None:
             st.caption(f"Active upload: `{uploaded_file.name}` (overrides demo sample)")
-        else:
-            st.caption("Leave empty to audit the selected demo sample above.")
 
-        st.markdown('<div class="cp-sidebar-section">2. Primary Action</div>', unsafe_allow_html=True)
         verify_clicked = st.button(
             "Verify Contract with Z3",
             type="primary",
@@ -1317,7 +1264,6 @@ def _render_sidebar() -> tuple[Any, str, str, bool, Any]:
             key="verify_btn",
         )
 
-        st.markdown('<div class="cp-sidebar-section">3. API Key Override</div>', unsafe_allow_html=True)
         with st.expander("API Key Override (Optional)", expanded=False):
             api_key_override = st.text_input(
                 "Gemini API Key (optional override)",
@@ -1339,20 +1285,14 @@ def _render_sidebar() -> tuple[Any, str, str, bool, Any]:
 
 
 def _render_top_header() -> None:
-    """Render compact persistent wordmark and 1-line mission header."""
+    """Render clean persistent wordmark and 1-line mission header."""
     st.markdown(
         """
         <div class="cp-topbar">
-            <div class="cp-topbar-left">
-                <div class="cp-wordmark-row">
-                    <span class="cp-wordmark">ClauseProof</span>
-                    <span class="cp-pill cp-pill-navy">Neuro-Symbolic Lease Audit</span>
-                    <span class="cp-pill cp-pill-neutral">Local-First Privacy</span>
-                </div>
-                <div class="cp-subtitle">
-                    Audit residential leases for mathematical contradictions &amp; financial traps
-                    — with zero personal data sent to the cloud.
-                </div>
+            <div class="cp-wordmark">ClauseProof</div>
+            <div class="cp-subtitle">
+                Audit residential leases for mathematical contradictions &amp; financial traps
+                — with zero personal data sent to the cloud.
             </div>
         </div>
         """,
@@ -1361,76 +1301,58 @@ def _render_top_header() -> None:
 
 
 def _render_onboarding_hero() -> None:
-    """Render calm, scannable Quickstart Guide and 1-click sample triggers when unverified."""
+    """Render unboxed editorial overview, 4-stage pipeline strip, and 3-row sample guide."""
     st.markdown(
         """
-        <div class="cp-hero-card">
-            <div class="cp-hero-title">Verify your residential tenancy agreement before you sign</div>
-            <p class="cp-hero-copy">
-                ClauseProof strips personal identifiers locally on your device, translates lease terms
-                into structured rules with Gemini, and runs the Z3 formal theorem prover to mathematically
-                prove clause conflicts and worst-case financial losses. Once verified, you can simulate
-                early-exit scenarios instantaneously with zero LLM tokens and export a citation-backed
-                redline email.
-            </p>
+        <h2 class="cp-landing-title">Verify residential leases before you sign</h2>
+        <p class="cp-landing-copy">
+            ClauseProof masks personal identifiers locally on your device, translates lease terms
+            into structured rules with Gemini, and runs the Z3 formal theorem prover to prove
+            contradictions and worst-case financial losses. Select one of the 3 sample leases or
+            upload your own <span class="cp-mono">.pdf</span>/<span class="cp-mono">.txt</span>
+            in the sidebar, then click <strong>Verify Contract with Z3</strong>.
+        </p>
+
+        <div class="cp-pipeline-strip">
+            <span>1. Local PII Shield</span>
+            <span class="cp-pipeline-arrow">&rarr;</span>
+            <span>2. Gemini Formalizer</span>
+            <span class="cp-pipeline-arrow">&rarr;</span>
+            <span>3. Z3 SMT Proof</span>
+            <span class="cp-pipeline-arrow">&rarr;</span>
+            <span>4. 0-Token What-If &amp; Redline</span>
         </div>
 
-        <div class="cp-steps-grid">
-            <div class="cp-step-card">
-                <span class="cp-step-num">01</span>
-                <div class="cp-step-title">Choose a Contract</div>
-                <p class="cp-step-desc">
-                    Pick one of the 3 Hong Kong tenancy samples below or upload your own
-                    <span class="cp-mono">.pdf</span> / <span class="cp-mono">.txt</span> file in the sidebar.
-                </p>
-            </div>
-            <div class="cp-step-card">
-                <span class="cp-step-num">02</span>
-                <div class="cp-step-title">Run 4-Layer Verification</div>
-                <p class="cp-step-desc">
-                    Local PII Shield strips personal details; Gemini extracts structured clauses;
-                    Z3 proves contradictions mathematically.
-                </p>
-            </div>
-            <div class="cp-step-card">
-                <span class="cp-step-num">03</span>
-                <div class="cp-step-title">Inspect, Simulate &amp; Negotiate</div>
-                <p class="cp-step-desc">
-                    Review exact page citations, drag What-If sliders (0 LLM tokens),
-                    and export a ready-to-send redline email.
-                </p>
-            </div>
-        </div>
-
-        <div class="cp-section-heading">Quick-Start Hong Kong Tenancy Samples</div>
+        <div class="cp-samples-heading">Built-In Hong Kong Tenancy Demo Samples</div>
+        <table class="cp-sample-table">
+            <thead>
+                <tr>
+                    <th style="width:28%;">Sample Contract</th>
+                    <th style="width:24%;">Expected Verdict</th>
+                    <th>What Z3 Verifies</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="cp-sample-name">Sample 1: Conflicting Break Clause &amp; Deposit Trap</td>
+                    <td><span class="cp-pill cp-pill-red">CRITICAL CONFLICT</span></td>
+                    <td>12-month lock-in clashes with a Month-6 break clause, 100% deposit forfeiture, and 30d vs. 60d notice rules (HKD 54,000 exposure).</td>
+                </tr>
+                <tr>
+                    <td class="cp-sample-name">Sample 2: Hidden Auto-Renewal &amp; Uncapped Late Fee</td>
+                    <td><span class="cp-pill cp-pill-amber">FINANCIAL TRAP WARNING</span></td>
+                    <td>Silent 12% renewal rent escalation (HKD 28,800), uncapped daily late fees (HKD 10,800 over 30d), and sole-discretion deductions.</td>
+                </tr>
+                <tr>
+                    <td class="cp-sample-name">Sample 3: Clean Fair Standard Lease</td>
+                    <td><span class="cp-pill cp-pill-green">VERIFIED CLEAN</span></td>
+                    <td>Consistent notice periods, refundable security deposit, and capped late fees — verifies zero false positives.</td>
+                </tr>
+            </tbody>
+        </table>
         """,
         unsafe_allow_html=True,
     )
-
-    cols = st.columns(3)
-    for col, meta in zip(cols, _SAMPLE_QUICK_META):
-        tone_class = f"cp-pill-{meta['tone']}"
-        with col:
-            st.markdown(
-                f"""
-                <div class="cp-sample-card">
-                    <div>
-                        <span class="cp-pill {tone_class}">{html.escape(meta['badge'])}</span>
-                        <div class="cp-sample-title">{html.escape(meta['title'])}</div>
-                    </div>
-                    <p class="cp-sample-desc">{html.escape(meta['desc'])}</p>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-            st.button(
-                meta["btn"],
-                key=meta["key"],
-                type="secondary",
-                width="stretch",
-                on_click=_queue_quick_sample,
-                args=(meta["label"],),
-            )
 
 
 def _render_verdict_header(
@@ -1463,10 +1385,7 @@ def _render_verdict_header(
         f"""
         <div class="cp-verdict-card {verdict_cls}">
             <div class="cp-verdict-top">
-                <div class="cp-verdict-badges">
-                    <span class="cp-pill {pill_cls}">{status_label}</span>
-                    <span class="cp-pill cp-pill-navy">Z3 SMT Verified</span>
-                </div>
+                <span class="cp-pill {pill_cls}">{status_label}</span>
                 <span class="cp-verdict-source">{source_esc}</span>
             </div>
             <div class="cp-verdict-title">{contract_title}</div>
@@ -1517,7 +1436,7 @@ def _render_risk_report_tab(
             f"""
             <div class="cp-group-header">
                 <span class="cp-group-title">Critical Logical Conflicts</span>
-                <span class="cp-pill cp-pill-red">{len(conflict_cards)} UNSAT</span>
+                <span class="cp-group-count">({len(conflict_cards)})</span>
             </div>
             """,
             unsafe_allow_html=True,
@@ -1533,10 +1452,7 @@ def _render_risk_report_tab(
                 f"""
                 <div class="cp-audit-card cp-audit-red">
                     <div class="cp-audit-head">
-                        <div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">
-                            <span class="cp-pill cp-pill-red">CRITICAL CONFLICT</span>
-                            <span class="cp-pill cp-pill-neutral">UNSAT PROOF</span>
-                        </div>
+                        <span class="cp-pill cp-pill-red">CRITICAL CONFLICT</span>
                         <span class="cp-audit-id">{card_id}</span>
                     </div>
                     <div class="cp-audit-title">{title}</div>
@@ -1564,7 +1480,7 @@ def _render_risk_report_tab(
             f"""
             <div class="cp-group-header">
                 <span class="cp-group-title">Worst-Case Financial Traps</span>
-                <span class="cp-pill cp-pill-amber">{len(trap_cards)} BOUNDED</span>
+                <span class="cp-group-count">({len(trap_cards)})</span>
             </div>
             """,
             unsafe_allow_html=True,
@@ -1613,7 +1529,7 @@ def _render_risk_report_tab(
             f"""
             <div class="cp-group-header">
                 <span class="cp-group-title">Unverified &amp; Ambiguous Clauses</span>
-                <span class="cp-pill cp-pill-navy">{len(ambiguous_cards)} REVIEW</span>
+                <span class="cp-group-count">({len(ambiguous_cards)})</span>
             </div>
             """,
             unsafe_allow_html=True,
@@ -1647,7 +1563,6 @@ def _render_risk_report_tab(
             """
             <div class="cp-group-header">
                 <span class="cp-group-title">Clean Contract Verification</span>
-                <span class="cp-pill cp-pill-green">CONSISTENT</span>
             </div>
             """,
             unsafe_allow_html=True,
@@ -1687,12 +1602,9 @@ def _render_what_if_tab(ir: TenancyContractIR, currency: str) -> None:
         <div class="cp-sim-banner">
             <div style="font-size:0.9rem;color:#334155;">
                 <strong>Interactive Scenario Sandbox</strong> — Drag any parameter below for instant
-                mathematical recalculation.
+                recalculation.
             </div>
-            <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
-                <span class="cp-pill cp-pill-navy">0 LLM TOKENS</span>
-                <span class="cp-pill cp-pill-green">DETERMINISTIC Z3</span>
-            </div>
+            <span class="cp-pill cp-pill-navy">0 LLM TOKENS</span>
         </div>
         """,
         unsafe_allow_html=True,
@@ -1769,9 +1681,19 @@ def _render_what_if_tab(ir: TenancyContractIR, currency: str) -> None:
         unsafe_allow_html=True,
     )
 
-    is_zero_loss = sim.total_financial_loss <= 0.0
-    loss_box_cls = "cp-loss-highlight cp-loss-highlight-safe" if is_zero_loss else "cp-loss-highlight"
-    loss_amt_cls = "cp-loss-amount cp-loss-amount-safe" if is_zero_loss else "cp-loss-amount"
+    if sim.total_financial_loss > 0.0:
+        loss_box_cls = "cp-loss-highlight"
+        loss_amt_cls = "cp-loss-amount"
+    elif sim.has_conflicting_rules:
+        loss_box_cls = "cp-loss-highlight cp-loss-highlight-warn"
+        loss_amt_cls = "cp-loss-amount cp-loss-amount-warn"
+    elif not sim.can_terminate_legally:
+        loss_box_cls = "cp-loss-highlight cp-loss-highlight-neutral"
+        loss_amt_cls = "cp-loss-amount cp-loss-amount-neutral"
+    else:
+        loss_box_cls = "cp-loss-highlight cp-loss-highlight-safe"
+        loss_amt_cls = "cp-loss-amount cp-loss-amount-safe"
+
     cur_esc = html.escape(currency)
 
     st.markdown(
@@ -1826,7 +1748,7 @@ def _render_what_if_tab(ir: TenancyContractIR, currency: str) -> None:
         f"""
         <div class="cp-group-header">
             <span class="cp-group-title">Triggered Clauses in This Scenario</span>
-            <span class="cp-pill cp-pill-neutral">{len(sim.triggered_clauses)} CLAUSES</span>
+            <span class="cp-group-count">({len(sim.triggered_clauses)})</span>
         </div>
         """,
         unsafe_allow_html=True,
@@ -1858,10 +1780,7 @@ def _render_audit_trail_tab(
         """
         <div class="cp-layer-header">
             <span class="cp-layer-title">Layer 1 — Local PII Shield Proof</span>
-            <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
-                <span class="cp-pill cp-pill-green">LOCAL ONLY</span>
-                <span class="cp-pill cp-pill-navy">ZERO RAW PII TO CLOUD</span>
-            </div>
+            <span class="cp-layer-meta">Local only &middot; 0 raw PII sent to cloud</span>
         </div>
         """,
         unsafe_allow_html=True,
@@ -1911,7 +1830,7 @@ def _render_audit_trail_tab(
         """
         <div class="cp-layer-header">
             <span class="cp-layer-title">Layer 2 — Structured Intermediate Representation (TenancyContractIR)</span>
-            <span class="cp-pill cp-pill-neutral">PYDANTIC V2 SCHEMA</span>
+            <span class="cp-layer-meta">Pydantic v2 schema</span>
         </div>
         """,
         unsafe_allow_html=True,
@@ -1924,7 +1843,7 @@ def _render_audit_trail_tab(
         f"""
         <div class="cp-layer-header">
             <span class="cp-layer-title">Layer 3 — Z3 SMT Formal Audit Log</span>
-            <span class="cp-pill cp-pill-navy">SOLVE TIME: {report.z3_solve_time_ms:.2f} MS</span>
+            <span class="cp-layer-meta">Solve time: {report.z3_solve_time_ms:.2f} ms</span>
         </div>
         """,
         unsafe_allow_html=True,
@@ -1987,7 +1906,7 @@ def _render_redline_tab(
                 key="rehydrate_pii_toggle",
             )
             st.markdown(
-                '<span class="cp-pill cp-pill-green">ON-DEVICE ONLY &middot; 0 NETWORK CALLS</span>',
+                '<div class="cp-privacy-note">On-device only &middot; 0 network calls</div>',
                 unsafe_allow_html=True,
             )
 
@@ -2086,14 +2005,7 @@ def main() -> None:
     uploaded_file, selected_sample, api_key_override, verify_clicked, telemetry_slot = _render_sidebar()
     _render_top_header()
 
-    pending_sample = st.session_state.pop("_run_pending_sample", None)
-    if pending_sample:
-        _execute_verification_pipeline(
-            uploaded_file=None,
-            selected_sample=str(pending_sample),
-            api_key_override=api_key_override,
-        )
-    elif verify_clicked:
+    if verify_clicked:
         _execute_verification_pipeline(
             uploaded_file=uploaded_file,
             selected_sample=selected_sample,
