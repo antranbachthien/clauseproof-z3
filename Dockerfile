@@ -1,15 +1,16 @@
-# Stage 1: Build the React + TypeScript + Tailwind frontend
-FROM node:20-slim AS frontend-builder
+# Stage 1: Build the React + TypeScript + Tailwind frontend (Node 22 for Vite 8 compatibility)
+FROM node:22-slim AS frontend-builder
 
 WORKDIR /frontend
 
-COPY frontend/package.json frontend/package-lock.json* ./
-RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
+# Install from package.json directly so Linux native binaries (@tailwindcss/oxide, rollup) resolve cleanly
+COPY frontend/package.json ./
+RUN npm install --no-audit --no-fund
 
 COPY frontend/ ./
 RUN npm run build
 
-# Stage 2: Python 3.12 runtime serving FastAPI + static SPA on HF Spaces port 7860
+# Stage 2: Lean Python 3.12 runtime serving FastAPI + static SPA (supports Render $PORT & default 7860)
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -24,8 +25,8 @@ RUN apt-get update \
 
 WORKDIR /app
 
-COPY requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements-docker.txt ./
+RUN pip install --no-cache-dir -r requirements-docker.txt
 
 COPY --chown=user:user src/ ./src/
 COPY --chown=user:user data/ ./data/
@@ -36,4 +37,4 @@ USER user
 
 EXPOSE 7860
 
-CMD ["uvicorn", "api:app", "--host", "0.0.0.0", "--port", "7860"]
+CMD ["sh", "-c", "uvicorn api:app --host 0.0.0.0 --port ${PORT:-7860}"]

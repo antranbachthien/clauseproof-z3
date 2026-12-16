@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: clauseproof-z3
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /api/health
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: MODEL_NAME
+        value: gemini-4-hydrogen
+      - key: FALLBACK_MODEL_NAME
+        value: gemini-3.5-flash-lite
