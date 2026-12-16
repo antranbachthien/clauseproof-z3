@@ -10,6 +10,7 @@ from typing import Any, Optional
 
 import z3
 from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
@@ -397,7 +398,7 @@ async def verify_contract_endpoint(
                     detail="File exceeds the 10 MB size limit.",
                 )
             if suffix == ".pdf":
-                pages = parse_pdf_bytes(raw_bytes)
+                pages = await run_in_threadpool(parse_pdf_bytes, raw_bytes)
             else:
                 try:
                     raw_text = raw_bytes.decode("utf-8")
@@ -406,7 +407,7 @@ async def verify_contract_endpoint(
                         status_code=400,
                         detail=f"Unable to decode text file as UTF-8: {exc}",
                     ) from exc
-                pages = parse_text_content(raw_text)
+                pages = await run_in_threadpool(parse_text_content, raw_text)
             contract_title_hint = Path(filename).stem.replace("_", " ").strip() or "Uploaded Tenancy Agreement"
         else:
             canonical_id = _SAMPLE_ALIASES.get(sample_id or "", sample_id or "")
@@ -425,14 +426,14 @@ async def verify_contract_endpoint(
             resolved_sample_id = sample_meta.id
             filename = sample_meta.filename
             contract_title_hint = sample_meta.short_title
-            pages = parse_file(sample_path)
+            pages = await run_in_threadpool(parse_file, sample_path)
     except HTTPException:
         raise
     except ContractParseError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     # Layer 1: Local PII Shield (deterministic, strictly on-device / local server before LLM)
-    pii_result = run_pii_shield(pages)
+    pii_result = await run_in_threadpool(run_pii_shield, pages)
     masked_pages = _split_marked_pages(pii_result.masked_text, pages)
     original_pages = _split_marked_pages(pii_result.original_text, pages)
 
@@ -443,7 +444,9 @@ async def verify_contract_endpoint(
             model_name=primary_model,
             fallback_model_name=fallback_model,
         )
-        ir, llm_metrics = extract_contract_ir(pii_result=pii_result, llm_client=llm_client)
+        ir, llm_metrics = await run_in_threadpool(
+            extract_contract_ir, pii_result=pii_result, llm_client=llm_client
+        )
         if not ir.contract_title.strip():
             ir = ir.model_copy(update={"contract_title": contract_title_hint})
         model_used = getattr(llm_client, "last_used_model", None) or getattr(
@@ -458,7 +461,7 @@ async def verify_contract_endpoint(
         raise HTTPException(status_code=500, detail=safe_msg) from exc
 
     # Layer 3: Deterministic Z3 SMT Verification & Worst-Case Trap Synthesis
-    report = run_z3_verification(ir=ir, llm_metrics=llm_metrics)
+    report = await run_in_threadpool(run_z3_verification, ir=ir, llm_metrics=llm_metrics)
     summary = build_plain_summary(ir=ir, report=report)
     z3_version = z3.get_version_string()
     _, _, _, currency = _extract_base_terms(ir)
@@ -469,7 +472,8 @@ async def verify_contract_endpoint(
     smt_audit_log = _build_smt_audit_log(ir=ir, report=report, z3_version=z3_version)
 
     # Layer 3C: Initial deterministic What-If scenario (Month 6, 30d notice, 0d late) + 12-month curve
-    what_if_initial = _compute_what_if_bundle(
+    what_if_initial = await run_in_threadpool(
+        _compute_what_if_bundle,
         ir=ir,
         exit_month=6,
         notice_days=30,
@@ -477,7 +481,8 @@ async def verify_contract_endpoint(
     )
 
     # Layer 4: Deterministic masked redline email (0 extra LLM tokens)
-    raw_email = draft_redline_email(
+    raw_email = await run_in_threadpool(
+        draft_redline_email,
         ir=ir,
         report=report,
         pii_result=pii_result,

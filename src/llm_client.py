@@ -15,6 +15,7 @@ from pydantic import ValidationError
 from src.config import (
     FALLBACK_MODEL_NAME,
     GEMINI_API_KEY,
+    LLM_HTTP_TIMEOUT_MS,
     LLM_MAX_TRANSIENT_RETRIES,
     LLM_RETRY_BASE_DELAY_SEC,
     MODEL_NAME,
@@ -51,8 +52,10 @@ _TRANSIENT_KEYWORDS = (
 
 
 def _is_timeout_error(exc: Exception) -> bool:
-    """Return True for slow server/socket timeouts (e.g. 504 DEADLINE_EXCEEDED)."""
+    """Return True for slow server/socket timeouts (e.g. 504 DEADLINE_EXCEEDED, ReadTimeout)."""
     if isinstance(exc, TimeoutError):
+        return True
+    if "TIMEOUT" in type(exc).__name__.upper():
         return True
     status_code = getattr(exc, "code", None)
     if status_code is None:
@@ -76,6 +79,8 @@ def _is_transient_error(exc: Exception) -> bool:
     if any(kw in msg_upper for kw in _PERMANENT_KEYWORDS) or _PERMANENT_CODE_RE.search(msg_upper):
         return False
 
+    if _is_timeout_error(exc):
+        return True
     if isinstance(exc, (TimeoutError, ConnectionError)):
         return True
     if status_code in _TRANSIENT_STATUS_CODES:
@@ -104,6 +109,7 @@ class GeminiLLMClient:
         temperature: float = 0.0,
         max_transient_retries: int | None = None,
         retry_base_delay_sec: float | None = None,
+        http_timeout_ms: int | None = None,
         client: Any | None = None,
     ) -> None:
         resolved_model = model_name or os.getenv("MODEL_NAME") or MODEL_NAME
@@ -133,6 +139,11 @@ class GeminiLLMClient:
             if retry_base_delay_sec is None
             else max(0.0, float(retry_base_delay_sec))
         )
+        self.http_timeout_ms: int = (
+            LLM_HTTP_TIMEOUT_MS
+            if http_timeout_ms is None
+            else max(1000, int(http_timeout_ms))
+        )
 
         if client is not None:
             self._client = client
@@ -150,7 +161,7 @@ class GeminiLLMClient:
             self._client = genai.Client(
                 api_key=resolved_key,
                 http_options=types.HttpOptions(
-                    timeout=60000,
+                    timeout=self.http_timeout_ms,
                     retry_options=types.HttpRetryOptions(attempts=1),
                 ),
             )

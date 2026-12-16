@@ -728,3 +728,40 @@ def test_llm_client_400_invalid_argument_fails_fast_without_retry_or_fallback(
 
     assert len(fake_text_sdk.models.calls) == 1
     assert sleep_calls == []
+
+
+def test_llm_client_read_timeout_fails_over_immediately_without_sleep(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A ReadTimeout-style exception on the primary model must immediately fail over to fallback."""
+
+    class ReadTimeout(Exception):
+        pass
+
+    sleep_calls: List[float] = []
+    monkeypatch.setattr("src.llm_client.time.sleep", lambda sec: sleep_calls.append(sec))
+    monkeypatch.delenv("FALLBACK_MODEL_NAME", raising=False)
+
+    fake_sdk = _FakeGenAIClient(
+        [
+            ReadTimeout("timed out waiting for upstream response"),
+            _make_response(_sample_3_ir().model_dump_json(), prompt_tokens=150, candidate_tokens=70),
+        ]
+    )
+    llm_client = GeminiLLMClient(
+        model_name="gemini-4-hydrogen",
+        max_transient_retries=2,
+        client=fake_sdk,
+    )
+    assert llm_client.http_timeout_ms == 22000
+
+    ir, in_tok, out_tok, _ = llm_client.extract_structured_ir("sys", "usr")
+    assert isinstance(ir, TenancyContractIR)
+    assert in_tok == 150
+    assert out_tok == 70
+    assert [c["model"] for c in fake_sdk.models.calls] == [
+        "gemini-4-hydrogen",
+        "gemini-3.5-flash-lite",
+    ]
+    assert llm_client.last_used_model == "gemini-3.5-flash-lite"
+    assert sleep_calls == []

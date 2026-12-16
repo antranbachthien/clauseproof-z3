@@ -9,6 +9,10 @@ services:
       - key: GEMINI_API_KEY
         sync: false
       - key: MODEL_NAME
-        value: gemini-4-hydrogen
-      - key: FALLBACK_MODEL_NAME
         value: gemini-3.5-flash-lite
+      - key: FALLBACK_MODEL_NAME
+        value: gemini-4-hydrogen
+      - key: LLM_HTTP_TIMEOUT_MS
+        value: "22000"
+      - key: LLM_MAX_TRANSIENT_RETRIES
+        value: "1"
