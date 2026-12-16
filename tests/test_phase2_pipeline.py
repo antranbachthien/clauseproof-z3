@@ -753,7 +753,7 @@ def test_llm_client_read_timeout_fails_over_immediately_without_sleep(
         max_transient_retries=2,
         client=fake_sdk,
     )
-    assert llm_client.http_timeout_ms == 22000
+    assert llm_client.http_timeout_ms == 16000
 
     ir, in_tok, out_tok, _ = llm_client.extract_structured_ir("sys", "usr")
     assert isinstance(ir, TenancyContractIR)
@@ -765,3 +765,78 @@ def test_llm_client_read_timeout_fails_over_immediately_without_sleep(
     ]
     assert llm_client.last_used_model == "gemini-3.5-flash-lite"
     assert sleep_calls == []
+
+
+def test_llm_client_multi_model_chain_recovers_on_third_model(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """When primary (503) and fallback1 (504) fail transiently, chain recovers on extra_fallback."""
+    sleep_calls: List[float] = []
+    monkeypatch.setattr("src.llm_client.time.sleep", lambda sec: sleep_calls.append(sec))
+    monkeypatch.setattr("src.llm_client.random.uniform", lambda _a, _b: 0.0)
+
+    fake_sdk = _FakeGenAIClient(
+        [
+            RuntimeError("503 UNAVAILABLE"),
+            RuntimeError("503 UNAVAILABLE"),
+            RuntimeError("504 DEADLINE_EXCEEDED"),
+            _make_response(_sample_3_ir().model_dump_json(), prompt_tokens=180, candidate_tokens=75),
+        ]
+    )
+    llm_client = GeminiLLMClient(
+        model_name="gemini-3.5-flash-lite",
+        fallback_model_name="gemini-3.8-flash",
+        extra_fallback_models=["gemini-3.8-flash", "gemini-3.1-flash-lite", "gemini-4-hydrogen"],
+        max_transient_retries=1,
+        retry_base_delay_sec=1.0,
+        client=fake_sdk,
+    )
+
+    ir, in_tok, out_tok, _ = llm_client.extract_structured_ir("sys", "usr")
+    assert isinstance(ir, TenancyContractIR)
+    assert in_tok == 180
+    assert out_tok == 75
+    assert [c["model"] for c in fake_sdk.models.calls] == [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite",
+        "gemini-3.8-flash",
+        "gemini-3.1-flash-lite",
+    ]
+    assert llm_client.last_used_model == "gemini-3.1-flash-lite"
+    assert sleep_calls == [1.0]
+
+
+def test_llm_client_fast_flash_lite_prioritized_ahead_of_slow_hydrogen_when_chain_supplied(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """When fallback is gemini-4-hydrogen and chain has gemini-3.1-flash-lite, fast lite runs first."""
+    monkeypatch.setattr("src.llm_client.time.sleep", lambda _sec: None)
+
+    fake_sdk = _FakeGenAIClient(
+        [
+            RuntimeError("503 UNAVAILABLE"),
+            _make_response(_sample_3_ir().model_dump_json(), prompt_tokens=140, candidate_tokens=60),
+        ]
+    )
+    llm_client = GeminiLLMClient(
+        model_name="gemini-3.5-flash-lite",
+        fallback_model_name="gemini-4-hydrogen",
+        extra_fallback_models=[
+            "gemini-3.1-flash-lite",
+            "gemini-3.5-flash-lite",
+            "gemini-3.8-flash",
+            "gemini-4-hydrogen",
+        ],
+        max_transient_retries=0,
+        client=fake_sdk,
+    )
+    assert llm_client.model_chain == [
+        "gemini-3.5-flash-lite",
+        "gemini-3.1-flash-lite",
+        "gemini-3.8-flash",
+        "gemini-4-hydrogen",
+    ]
+
+    ir, _, _, _ = llm_client.extract_structured_ir("sys", "usr")
+    assert isinstance(ir, TenancyContractIR)
+    assert llm_client.last_used_model == "gemini-3.1-flash-lite"

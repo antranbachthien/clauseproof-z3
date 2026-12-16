@@ -108,7 +108,7 @@ export default function App() {
   }, [loadHealthAndSamples]);
 
   const executeVerification = useCallback(
-    async (source: VerifySource) => {
+    async (source: VerifySource, bypassCache = false) => {
       const requestKey =
         source.kind === 'sample'
           ? `sample:${source.sampleId}`
@@ -123,6 +123,7 @@ export default function App() {
       inFlightKeyRef.current = requestKey;
 
       clearPipelineTimers();
+      setLastSource(source);
       setIsVerifying(true);
       setVerifyingLabel(source.label);
       setUploadNotice(null);
@@ -150,6 +151,7 @@ export default function App() {
           apiKeyOverride: modelConfig.apiKeyOverride,
           primaryModel: modelConfig.primaryModel,
           fallbackModel: modelConfig.fallbackModel,
+          bypassCache,
           signal: controller.signal,
         });
 
@@ -232,13 +234,16 @@ export default function App() {
 
   const handleRerunAudit = useCallback(() => {
     if (lastSource) {
-      void executeVerification(lastSource);
+      void executeVerification(lastSource, true);
     } else if (activeContract?.sampleId) {
-      void executeVerification({
-        kind: 'sample',
-        sampleId: activeContract.sampleId,
-        label: activeContract.listTitle,
-      });
+      void executeVerification(
+        {
+          kind: 'sample',
+          sampleId: activeContract.sampleId,
+          label: activeContract.listTitle,
+        },
+        true
+      );
     }
   }, [activeContract, executeVerification, lastSource]);
 
@@ -307,6 +312,7 @@ export default function App() {
           pipelineStage={pipelineStage}
           onSelectSample={handleSelectSample}
           onUploadFile={handleUploadFile}
+          onRetry={lastSource ? () => void executeVerification(lastSource) : undefined}
           uploadNotice={uploadNotice}
         />
       ) : (

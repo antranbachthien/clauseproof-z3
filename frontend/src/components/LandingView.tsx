@@ -13,6 +13,7 @@ interface LandingViewProps {
   pipelineStage: AuditPipelineStage;
   onSelectSample: (sampleId: string) => void;
   onUploadFile: (file: File) => void;
+  onRetry?: () => void;
   uploadNotice: string | null;
 }
 
@@ -32,6 +33,7 @@ export function LandingView({
   pipelineStage,
   onSelectSample,
   onUploadFile,
+  onRetry,
   uploadNotice,
 }: LandingViewProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -169,12 +171,21 @@ export function LandingView({
             </div>
 
             {uploadNotice && (
-              <p
+              <div
                 role="alert"
-                className="mt-3.5 text-xs font-mono text-[#B91C1C] bg-[#FEF2F2] border border-[#FECACA] rounded-md px-3 py-2 inline-block text-left max-w-xl"
+                className="mt-3.5 text-xs font-mono text-[#B91C1C] bg-[#FEF2F2] border border-[#FECACA] rounded-md px-3.5 py-2.5 inline-flex flex-col sm:flex-row sm:items-center gap-2.5 text-left max-w-xl"
               >
-                {uploadNotice}
-              </p>
+                <span className="break-words">{uploadNotice}</span>
+                {onRetry && !isVerifying && (
+                  <button
+                    type="button"
+                    onClick={onRetry}
+                    className="px-2.5 py-1 text-[11.5px] font-medium text-white bg-[#B91C1C] hover:bg-[#991B1B] rounded whitespace-nowrap shrink-0 self-start sm:self-center transition-colors"
+                  >
+                    Retry Audit
+                  </button>
+                )}
+              </div>
             )}
           </div>
         </section>

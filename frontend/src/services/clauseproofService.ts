@@ -22,7 +22,7 @@ import type {
 
 export const DEFAULT_MODEL_CONFIG: ModelConfig = {
   primaryModel: 'gemini-3.5-flash-lite',
-  fallbackModel: 'gemini-4-hydrogen',
+  fallbackModel: 'gemini-3.1-flash-lite',
   solverVersion: 'Z3 (connecting…)',
   backendBaseUrl: '/api',
   apiKeyConfigured: false,
@@ -845,8 +845,33 @@ export async function fetchSamples(baseUrl = '/api'): Promise<SampleListItem[]> 
   }));
 }
 
+const TRANSIENT_HTTP_STATUSES = new Set([502, 503, 504]);
+
+function waitWithSignal(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new DOMException('Aborted', 'AbortError'));
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      cleanup();
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      window.clearTimeout(timer);
+      cleanup();
+      reject(new DOMException('Aborted', 'AbortError'));
+    };
+    const cleanup = () => {
+      signal?.removeEventListener('abort', onAbort);
+    };
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
 /**
  * Live POST /api/verify for either a built-in sample_id or an uploaded .pdf/.txt File.
+ * Automatically performs 1 silent client retry on transient 502/503/504 or network errors.
  */
 export async function verifyContract(options: {
   sampleId?: string;
@@ -856,23 +881,30 @@ export async function verifyContract(options: {
   apiKeyOverride?: string;
   primaryModel?: string;
   fallbackModel?: string;
+  bypassCache?: boolean;
   signal?: AbortSignal;
 }): Promise<ContractAuditBundle> {
-  const formData = new FormData();
-  if (options.file) {
-    formData.append('file', options.file, options.file.name);
-  } else if (options.sampleId) {
-    formData.append('sample_id', options.sampleId);
-  } else {
-    throw new Error('Either sampleId or file must be provided to verifyContract.');
-  }
+  const buildFormData = () => {
+    const formData = new FormData();
+    if (options.file) {
+      formData.append('file', options.file, options.file.name);
+    } else if (options.sampleId) {
+      formData.append('sample_id', options.sampleId);
+    } else {
+      throw new Error('Either sampleId or file must be provided to verifyContract.');
+    }
 
-  if (options.primaryModel?.trim()) {
-    formData.append('primary_model', options.primaryModel.trim());
-  }
-  if (options.fallbackModel?.trim()) {
-    formData.append('fallback_model', options.fallbackModel.trim());
-  }
+    if (options.primaryModel?.trim()) {
+      formData.append('primary_model', options.primaryModel.trim());
+    }
+    if (options.fallbackModel?.trim()) {
+      formData.append('fallback_model', options.fallbackModel.trim());
+    }
+    if (options.bypassCache) {
+      formData.append('bypass_cache', 'true');
+    }
+    return formData;
+  };
 
   const headers: Record<string, string> = {
     Accept: 'application/json',
@@ -881,19 +913,42 @@ export async function verifyContract(options: {
     headers['X-Gemini-Api-Key'] = options.apiKeyOverride.trim();
   }
 
-  const res = await fetch(`${normalizeBaseUrl(options.baseUrl)}/verify`, {
-    method: 'POST',
-    headers,
-    body: formData,
-    signal: options.signal,
-  });
+  const endpoint = `${normalizeBaseUrl(options.baseUrl)}/verify`;
+  let lastError: Error | null = null;
 
-  if (!res.ok) {
-    throw new Error(await parseErrorDetail(res));
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers,
+        body: buildFormData(),
+        signal: options.signal,
+      });
+
+      if (res.ok) {
+        const raw = (await res.json()) as BackendVerifyResponse;
+        return adaptVerifyResponse(raw, options.sampleMeta);
+      }
+
+      const detail = await parseErrorDetail(res);
+      lastError = new Error(detail);
+      if (!TRANSIENT_HTTP_STATUSES.has(res.status) || attempt === 1) {
+        throw lastError;
+      }
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        throw err;
+      }
+      lastError = err instanceof Error ? err : new Error(String(err));
+      if (attempt === 1) {
+        throw lastError;
+      }
+    }
+
+    await waitWithSignal(1200, options.signal);
   }
 
-  const raw = (await res.json()) as BackendVerifyResponse;
-  return adaptVerifyResponse(raw, options.sampleMeta);
+  throw lastError ?? new Error('Verification request failed.');
 }
 
 /**

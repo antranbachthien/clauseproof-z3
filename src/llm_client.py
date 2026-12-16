@@ -90,6 +90,22 @@ def _is_transient_error(exc: Exception) -> bool:
     return False
 
 
+def _summarize_upstream_error(exc: Exception) -> str:
+    """Return a clean single-line error summary without raw nested dict dumps."""
+    msg = str(exc)
+    upper = msg.upper()
+    if "503" in upper or "UNAVAILABLE" in upper:
+        return "503 UNAVAILABLE (high demand)"
+    if _is_timeout_error(exc):
+        return "504 DEADLINE_EXCEEDED (timeout)"
+    if "429" in upper or "RESOURCE_EXHAUSTED" in upper:
+        return "429 RESOURCE_EXHAUSTED (rate/quota limit)"
+    if "404" in upper or "NOT_FOUND" in upper:
+        return "404 NOT_FOUND"
+    first_line = msg.splitlines()[0].strip() if msg else type(exc).__name__
+    return first_line[:160]
+
+
 class LLMClientError(Exception):
     """Raised when Gemini configuration, API call, or schema validation fails."""
 
@@ -106,6 +122,8 @@ class GeminiLLMClient:
         api_key: str | None = None,
         model_name: str | None = None,
         fallback_model_name: str | None = None,
+        extra_fallback_models: list[str] | None = None,
+        total_deadline_sec: float | None = None,
         temperature: float = 0.0,
         max_transient_retries: int | None = None,
         retry_base_delay_sec: float | None = None,
@@ -126,6 +144,14 @@ class GeminiLLMClient:
 
         self.fallback_model_name: str | None = (
             raw_fallback if (raw_fallback and raw_fallback != self.model_name) else None
+        )
+        self.model_chain: list[str] = self._build_model_chain(
+            primary=self.model_name,
+            fallback=self.fallback_model_name,
+            extra_fallbacks=extra_fallback_models,
+        )
+        self.total_deadline_sec: float = (
+            42.0 if total_deadline_sec is None else max(5.0, float(total_deadline_sec))
         )
         self.last_used_model: str = self.model_name
         self.temperature: float = float(temperature)
@@ -169,6 +195,32 @@ class GeminiLLMClient:
             raise LLMClientError(f"Failed to initialize Gemini client: {exc}") from exc
 
     @staticmethod
+    def _build_model_chain(
+        primary: str,
+        fallback: str | None,
+        extra_fallbacks: list[str] | None,
+    ) -> list[str]:
+        """Build ordered deduplicated failover chain, keeping fast flash-lite ahead of slow hydrogen."""
+        chain: list[str] = [primary]
+        extras = [m.strip() for m in (extra_fallbacks or []) if m and m.strip()]
+
+        # When extra_fallbacks is provided (production path) and fallback is slow gemini-4-hydrogen,
+        # prioritize healthy fast flash-lite backups ahead of hydrogen to stay well below proxy timeouts.
+        if (
+            extras
+            and fallback == "gemini-4-hydrogen"
+            and "gemini-3.1-flash-lite" in extras
+        ):
+            ordered_backups = extras + [fallback]
+        else:
+            ordered_backups = ([fallback] if fallback else []) + extras
+
+        for candidate in ordered_backups:
+            if candidate and candidate not in chain:
+                chain.append(candidate)
+        return chain
+
+    @staticmethod
     def _extract_usage(response: Any) -> tuple[int, int]:
         """Safely extract prompt and candidate token counts from a GenAI response."""
         meta = getattr(response, "usage_metadata", None)
@@ -183,9 +235,19 @@ class GeminiLLMClient:
         model_name: str,
         contents: str,
         config: types.GenerateContentConfig,
+        has_remaining_fallbacks: bool = False,
     ) -> Any:
         """Invoke generate_content with exponential backoff + jitter for transient errors."""
-        for attempt in range(self.max_transient_retries + 1):
+        # When more backup models remain in a multi-model chain, retry at most once on primary
+        # and move immediately across secondary backups to minimize tail latency.
+        is_primary = model_name == self.model_name
+        max_retries = (
+            self.max_transient_retries
+            if (is_primary or not has_remaining_fallbacks)
+            else 0
+        )
+
+        for attempt in range(max_retries + 1):
             try:
                 return self._client.models.generate_content(
                     model=model_name,
@@ -193,14 +255,10 @@ class GeminiLLMClient:
                     config=config,
                 )
             except Exception as exc:
-                # Avoid multiplying 60s server timeouts on the primary model when a fast fallback exists.
-                if (
-                    _is_timeout_error(exc)
-                    and model_name == self.model_name
-                    and self.fallback_model_name
-                ):
+                # Avoid multiplying timeouts when backup models remain.
+                if _is_timeout_error(exc) and has_remaining_fallbacks:
                     raise
-                if _is_transient_error(exc) and attempt < self.max_transient_retries:
+                if _is_transient_error(exc) and attempt < max_retries:
                     base_delay = min(self.retry_base_delay_sec * (2**attempt), 6.0)
                     jitter = random.uniform(0.0, 0.25)
                     time.sleep(base_delay + jitter)
@@ -213,25 +271,46 @@ class GeminiLLMClient:
         config: types.GenerateContentConfig,
         error_prefix: str,
     ) -> Any:
-        """Call primary model with transient retries, falling back on persistent 503/429."""
-        try:
-            response = self._call_generate_content(self.model_name, contents, config)
-            self.last_used_model = self.model_name
-            return response
-        except Exception as primary_exc:
-            if _is_transient_error(primary_exc) and self.fallback_model_name:
-                try:
-                    response = self._call_generate_content(
-                        self.fallback_model_name, contents, config
-                    )
-                    self.last_used_model = self.fallback_model_name
-                    return response
-                except Exception as fallback_exc:
+        """Walk model_chain on transient 503/504/429/404 errors while failing fast on 400/401/403."""
+        failures: list[str] = []
+        t_chain_start = time.monotonic()
+
+        for idx, candidate in enumerate(self.model_chain):
+            remaining = idx < len(self.model_chain) - 1
+            if idx > 0 and (time.monotonic() - t_chain_start) >= self.total_deadline_sec:
+                failures.append(f"{candidate}: skipped (deadline exceeded)")
+                continue
+
+            try:
+                response = self._call_generate_content(
+                    candidate,
+                    contents,
+                    config,
+                    has_remaining_fallbacks=remaining,
+                )
+                self.last_used_model = candidate
+                return response
+            except Exception as exc:
+                if not _is_transient_error(exc) and "404" not in str(exc) and "NOT_FOUND" not in str(exc).upper():
+                    if idx == 0:
+                        raise LLMClientError(f"{error_prefix}: {exc}") from exc
+                    failures.append(f"{candidate}: {_summarize_upstream_error(exc)}")
                     raise LLMClientError(
-                        f"{error_prefix} on primary '{self.model_name}' ({primary_exc}) "
-                        f"and fallback '{self.fallback_model_name}' ({fallback_exc})"
-                    ) from fallback_exc
-            raise LLMClientError(f"{error_prefix}: {primary_exc}") from primary_exc
+                        f"{error_prefix} across models ({'; '.join(failures)})"
+                    ) from exc
+
+                failures.append(f"{candidate}: {_summarize_upstream_error(exc)}")
+                if not remaining:
+                    if len(self.model_chain) == 1:
+                        raise LLMClientError(f"{error_prefix}: {exc}") from exc
+                    raise LLMClientError(
+                        f"{error_prefix} across {len(self.model_chain)} models "
+                        f"({'; '.join(failures)}). Please click Retry in a moment."
+                    ) from exc
+
+        raise LLMClientError(
+            f"{error_prefix} across models ({'; '.join(failures)})."
+        )
 
     def extract_structured_ir(
         self,

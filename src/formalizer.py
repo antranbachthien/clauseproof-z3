@@ -35,6 +35,7 @@ FIELD MAPPING GUIDE:
   * `lock_in`: Set `allow_termination = false` and `applies_before_month` (e.g., 12 if "before Month 12", 6 if "before Month 6").
   * `break_clause`: Set `allow_termination = true`, `applies_from_month`, `required_notice_days`, `penalty_in_rent_months`, and `deposit_refundable_if_conditions_met` (`true` if full deposit refund is promised upon meeting conditions).
   * `deposit_forfeiture`: Set `applies_before_month` (or `applies_from_month`), `forfeit_deposit_ratio` (e.g., `1.0` for 100% forfeiture), and `required_notice_days` if stated in the same clause/addendum.
+  * CRITICAL: Whenever ANY `exit_rules` clause or addendum (including `deposit_forfeiture` or `lock_in`) also states a notice period (e.g., 'at least 60 days prior written notice'), you MUST also populate `required_notice_days` (e.g., 60) on that same `exit_rules` entry.
   * `early_exit_penalty`: Use when a clause specifies an early-exit rent penalty independently.
 - `renewal_rules`: Extract `auto_renew` (`true`/`false`), `opt_out_notice_days`, `rent_increase_percent`, and `max_legal_or_agreed_increase_percent` (only if explicitly stated).
 - `late_payment_rules`: Extract `grace_period_days`, `daily_late_fee_amount`, `daily_late_fee_percent`, and `max_late_fee_cap` (leave `null` if uncapped or not mentioned)."""

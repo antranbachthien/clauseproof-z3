@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
 import re
+import threading
 import time
+from collections import OrderedDict
 from pathlib import Path
 from typing import Any, Optional
 
@@ -17,6 +20,7 @@ from pydantic import BaseModel, Field
 
 from src.config import (
     DEFAULT_CURRENCY,
+    FALLBACK_MODEL_CHAIN,
     FALLBACK_MODEL_NAME,
     MODEL_NAME,
     PROJECT_ROOT,
@@ -156,6 +160,49 @@ def _sanitize_error(message: str, secrets_to_scrub: list[str | None] | None = No
     return cleaned
 
 
+_IR_CACHE_MAX_SIZE = 32
+_IR_CACHE_TTL_SEC = 1800.0
+_IR_CACHE_LOCK = threading.Lock()
+# Keyed strictly by SHA-256 of masked_text + model preference (ZERO raw PII stored).
+_MASKED_IR_CACHE: OrderedDict[str, tuple[float, TenancyContractIR, dict[str, Any], str]] = (
+    OrderedDict()
+)
+
+
+def _get_cached_ir(
+    cache_key: str,
+) -> tuple[TenancyContractIR, dict[str, Any], str] | None:
+    now = time.monotonic()
+    with _IR_CACHE_LOCK:
+        entry = _MASKED_IR_CACHE.get(cache_key)
+        if entry is None:
+            return None
+        ts, ir, metrics, model_used = entry
+        if (now - ts) > _IR_CACHE_TTL_SEC:
+            _MASKED_IR_CACHE.pop(cache_key, None)
+            return None
+        _MASKED_IR_CACHE.move_to_end(cache_key)
+        return ir.model_copy(deep=True), dict(metrics), model_used
+
+
+def _put_cached_ir(
+    cache_key: str,
+    ir: TenancyContractIR,
+    metrics: dict[str, Any],
+    model_used: str,
+) -> None:
+    with _IR_CACHE_LOCK:
+        _MASKED_IR_CACHE[cache_key] = (
+            time.monotonic(),
+            ir.model_copy(deep=True),
+            dict(metrics),
+            model_used,
+        )
+        _MASKED_IR_CACHE.move_to_end(cache_key)
+        while len(_MASKED_IR_CACHE) > _IR_CACHE_MAX_SIZE:
+            _MASKED_IR_CACHE.popitem(last=False)
+
+
 def _build_llm_client(
     api_key: str | None = None,
     model_name: str | None = None,
@@ -173,7 +220,11 @@ def _build_llm_client(
         api_key=clean_key,
         model_name=clean_model,
         fallback_model_name=clean_fallback,
+        extra_fallback_models=FALLBACK_MODEL_CHAIN,
     )
+
+
+_ORIGINAL_BUILD_LLM_CLIENT = _build_llm_client
 
 
 def _split_marked_pages(
@@ -363,6 +414,7 @@ async def verify_contract_endpoint(
     api_key_override: Optional[str] = Form(default=None),
     primary_model: Optional[str] = Form(default=None),
     fallback_model: Optional[str] = Form(default=None),
+    bypass_cache: bool = Form(default=False),
     x_gemini_api_key: Optional[str] = Header(default=None, alias="X-Gemini-Api-Key"),
 ) -> dict[str, Any]:
     """Execute the full 4-layer ClauseProof pipeline on a built-in sample or uploaded .pdf/.txt."""
@@ -437,24 +489,48 @@ async def verify_contract_endpoint(
     masked_pages = _split_marked_pages(pii_result.masked_text, pages)
     original_pages = _split_marked_pages(pii_result.original_text, pages)
 
-    # Layer 2: Gemini Structured Formalizer (masked_text ONLY)
+    # Layer 2: Gemini Structured Formalizer (masked_text ONLY) + SHA-256 Masked-IR Cache
+    cache_eligible = (
+        (not bypass_cache)
+        and (effective_key is None)
+        and (_build_llm_client is _ORIGINAL_BUILD_LLM_CLIENT)
+    )
+    cache_key = ""
+    if cache_eligible:
+        masked_digest = hashlib.sha256(pii_result.masked_text.encode("utf-8")).hexdigest()
+        cache_key = f"{masked_digest}|{(primary_model or '').strip()}"
+
     try:
-        llm_client = _build_llm_client(
-            api_key=effective_key,
-            model_name=primary_model,
-            fallback_model_name=fallback_model,
-        )
-        ir, llm_metrics = await run_in_threadpool(
-            extract_contract_ir, pii_result=pii_result, llm_client=llm_client
-        )
+        cached = _get_cached_ir(cache_key) if cache_eligible else None
+        if cached is not None:
+            ir, llm_metrics, model_used = cached
+            llm_metrics["latency_ms"] = 0.0
+        else:
+            llm_client = _build_llm_client(
+                api_key=effective_key,
+                model_name=primary_model,
+                fallback_model_name=fallback_model,
+            )
+            ir, llm_metrics = await run_in_threadpool(
+                extract_contract_ir, pii_result=pii_result, llm_client=llm_client
+            )
+            model_used = getattr(llm_client, "last_used_model", None) or getattr(
+                llm_client, "model_name", MODEL_NAME
+            )
+            if cache_eligible:
+                _put_cached_ir(cache_key, ir, llm_metrics, model_used)
+
         if not ir.contract_title.strip():
             ir = ir.model_copy(update={"contract_title": contract_title_hint})
-        model_used = getattr(llm_client, "last_used_model", None) or getattr(
-            llm_client, "model_name", MODEL_NAME
-        )
     except LLMClientError as exc:
         safe_msg = _sanitize_error(str(exc), [effective_key])
-        status_code = 401 if "API_KEY" in safe_msg.upper() or "UNAUTHENTICATED" in safe_msg.upper() else 502
+        upper_msg = safe_msg.upper()
+        if "API_KEY" in upper_msg or "UNAUTHENTICATED" in upper_msg:
+            status_code = 401
+        elif any(k in upper_msg for k in ("503", "504", "429", "UNAVAILABLE", "DEADLINE")):
+            status_code = 503
+        else:
+            status_code = 502
         raise HTTPException(status_code=status_code, detail=safe_msg) from exc
     except Exception as exc:
         safe_msg = _sanitize_error(f"Formalization failed: {exc}", [effective_key])

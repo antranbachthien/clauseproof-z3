@@ -44,9 +44,17 @@ def resolve_default_fallback_model(primary_model: str) -> str:
 FALLBACK_MODEL_NAME: str = get_config_value(
     "FALLBACK_MODEL_NAME", resolve_default_fallback_model(MODEL_NAME)
 )
+FALLBACK_MODEL_CHAIN: list[str] = [
+    m.strip()
+    for m in get_config_value(
+        "FALLBACK_MODEL_CHAIN",
+        "gemini-3.1-flash-lite,gemini-3.5-flash-lite,gemini-3.8-flash,gemini-4-hydrogen",
+    ).split(",")
+    if m.strip()
+]
 LLM_MAX_TRANSIENT_RETRIES: int = int(get_config_value("LLM_MAX_TRANSIENT_RETRIES", "1"))
 LLM_RETRY_BASE_DELAY_SEC: float = float(get_config_value("LLM_RETRY_BASE_DELAY_SEC", "1.0"))
-LLM_HTTP_TIMEOUT_MS: int = int(get_config_value("LLM_HTTP_TIMEOUT_MS", "22000"))
+LLM_HTTP_TIMEOUT_MS: int = int(get_config_value("LLM_HTTP_TIMEOUT_MS", "16000"))
 
 DEFAULT_CURRENCY: str = "HKD"
 DEFAULT_LEASE_DURATION_MONTHS: int = 12
