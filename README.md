@@ -1,131 +1,160 @@
 # ClauseProof (`clauseproof_z3`)
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-Streamlit%20Cloud-FF4B4B?logo=streamlit&logoColor=white)](https://clauseproof-z3-dx9pkbno5z5tfpz5uqzwy4.streamlit.app/)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Render%20Docker%20(React%20%2B%20FastAPI)-047857?logo=render&logoColor=white)](https://clauseproof-z3.onrender.com)
 [![GitHub Repo](https://img.shields.io/badge/GitHub-clauseproof--z3-181717?logo=github)](https://github.com/antranbachthien/clauseproof-z3)
 [![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![Z3 SMT Solver](https://img.shields.io/badge/Formal%20Verification-Z3%20SMT-2563EB)](https://github.com/Z3Prover/z3)
+[![Z3 SMT Solver](https://img.shields.io/badge/Formal%20Verification-Z3%20v5.5.0-B91C1C)](https://github.com/Z3Prover/z3)
 
-**Neuro-Symbolic Residential Tenancy Verifier — Zero-PII-Leakage, Formal UNSAT Proofs, and 0-Token What-If Simulation**
+**Neuro-Symbolic Residential Tenancy Verifier — Local PII Masking, Formal Z3 UNSAT Proofs, and 0-Token What-If Simulation**
 
-ClauseProof is a Neuro-Symbolic AI agent built for the **Hong Kong AI Agents Challenge** that audits multi-page English residential tenancy agreements by strictly separating **natural-language formalization (Gemini)** from **mathematical & logical verification (Z3 SMT Solver)**. Instead of asking an LLM to eyeball arithmetic and risk hallucinating penalties or leaking sensitive tenant data, ClauseProof masks all personal identifiers locally before any cloud call, extracts a strict citation-backed Intermediate Representation (`TenancyContractIR`), proves cross-page clause contradictions with formal Z3 `UNSAT` cores, synthesizes worst-case financial exposure via `z3.Optimize()`, and powers an instant `<1 ms`, `0-token` What-If simulator and redline email drafter.
+ClauseProof is a Neuro-Symbolic AI agent built for the **Hong Kong AI Agents Challenge (Open Track — Student Group)** that audits multi-page English residential tenancy agreements by strictly separating **natural-language formalization (Gemini)** from **deterministic mathematical & logical verification (Microsoft Z3 SMT Solver `v5.5.0`)**. Instead of asking a probabilistic LLM to guess piecewise financial arithmetic or ingest raw Hong Kong Identity Cards (HKIDs) and bank accounts, ClauseProof masks structured personal identifiers locally before any cloud call, extracts a strict citation-backed Intermediate Representation (`TenancyContractIR`), proves cross-page contradictions with machine-checked Z3 `UNSAT` cores, computes exact worst-case exposure via isolated `z3.Optimize()` contexts, and powers an instant `<1 ms`, `0-token` What-If simulator and locally rehydrated redline email drafter.
 
 ---
 
 ## Live Demo
 
-Try the deployed interactive application directly in your browser:
+Try the deployed **React + FastAPI + Z3** Editorial LegalTech web application directly in your browser:
 
-👉 **[Launch ClauseProof on Streamlit Community Cloud](https://clauseproof-z3-dx9pkbno5z5tfpz5uqzwy4.streamlit.app/)**
+👉 **[Launch ClauseProof Live Demo (Render Docker — React + FastAPI)](https://clauseproof-z3.onrender.com)**  
+*(Hosted on Render Free Tier — first load after 15 minutes of inactivity takes ~30–50 seconds to wake up. Health endpoint: [`/api/health`](https://clauseproof-z3.onrender.com/api/health). Legacy Streamlit prototype: [Streamlit Cloud](https://clauseproof-z3-dx9pkbno5z5tfpz5uqzwy4.streamlit.app/).)*
 
-**3-Step Quick Walkthrough:**
-1. **Pick a Preloaded Sample (or Upload `.pdf`/`.txt`):** Use the Quick-Start Sample cards right on the main canvas (`Verify Sample 1`, `Verify Sample 2`, `Verify Sample 3`) or choose a sample / upload your own file in the left sidebar (`Sample 1: Conflicting Break Clause & Deposit Trap`, `Sample 2: Hidden Auto-Renewal & Uncapped Late Fee`, or `Sample 3: Clean Fair Standard Lease`).
-2. **Run 4-Layer Verification (`Verify Contract with Z3`):** Watch the pipeline mask all PII locally, formalize clauses via Gemini (`gemini-4-hydrogen` primary, `gemini-3.5-flash-lite` fallback), and prove `UNSAT` conflicts + worst-case financial exposure via Z3.
-3. **Explore All 4 Tabs:** Inspect proof cards (`Risk Report`), drag interactive sliders at `0` LLM tokens (`What-If Simulator`), verify zero PII leakage (`Privacy & Audit Trail`), and toggle local-only PII restoration on the negotiation draft (`Redline Drafter`).
+**4-Step User Journey:**
+1. **Upload or Pick a Built-In Hong Kong Sample:** Drop an English `.pdf`/`.txt` tenancy agreement or click one of 3 built-in Hong Kong lease samples (`Sample 1: Conflicting Break Clause & Deposit Trap`, `Sample 2: Hidden Auto-Renewal & Uncapped Late Fee`, or `Sample 3: Clean Fair Standard Lease`).
+2. **Mask Locally & Prove with Z3:** Layer 1 masks structured PII locally on-device; Layer 2 extracts a typed `TenancyContractIR` via Gemini (`gemini-4-hydrogen` primary, `gemini-3.5-flash-lite` automatic failover) guarded by `check_ir_completeness()`; Layer 3 proves `UNSAT` conflicts and worst-case financial exposure in Z3.
+3. **Explore Interactive 0-Token What-If Curves:** Switch to **Tab 2 (`What-If Simulator`)** and drag `Exit Month`, `Notice Given`, and `Rent Delay` sliders for instant `<1 ms` CPU recalculations and 12-month financial impact curves at **`0` marginal LLM tokens**.
+4. **Audit Privacy & Export Locally Rehydrated Redline:** Inspect **Tab 3 (`Privacy & Audit`)** to see exact masked cloud tokens and structured IR JSON, then use **Tab 4 (`Redline Email`)** to toggle browser-only PII rehydration (`0` network calls) and export a polite, clause-cited landlord negotiation draft.
 
 ---
 
-## Architecture: 4-Layer Neuro-Symbolic Pipeline
+## Architecture: 4-Layer Neuro-Symbolic Air-Gap
 
 ```mermaid
 flowchart LR
-    A["PDF / TXT Contract"] --> B["Layer 1: Local PII Shield<br/>(PyMuPDF + Local Regex/Vault)"]
-    B -->|"Masked Text Only (0 Raw PII)"| C["Layer 2: Gemini Formalizer<br/>(Structured Outputs + Pydantic Retry)"]
-    C -->|"Validated TenancyContractIR JSON"| D["Layer 3: Deterministic Z3 SMT Engine<br/>(UNSAT Core + Optimize + What-If)"]
-    D -->|"Proofs, Traps & Exact Math (0 Tokens)"| E["Layer 4: Plain Explainer & Redline Drafter<br/>(Risk Cards + Local PII Re-hydration)"]
+    A["PDF / TXT Contract"] --> B["Layer 1: Local PII Shield<br/>(On-Device PyMuPDF + 6-Class Regex Vault)"]
+    B -->|"PIIResult.masked_text Only"| C["Layer 2: Gemini Formalizer<br/>(Structured Outputs + Completeness Guard)"]
+    C -->|"Validated TenancyContractIR JSON"| D["Layer 3: Deterministic Z3 SMT Engine<br/>(UNSAT Core + Optimize + 0-Token What-If)"]
+    D -->|"Proofs, Traps & Exact Math"| E["Layer 4: Explainer & Redline Drafter<br/>(Split-View Citations + Browser Rehydration)"]
 ```
 
----
-
-## Key Differentiators
-
-- **Zero PII Cloud Exposure:** `src/pii_shield.py` masks `PERSON`, `ID_NUMBER` (HKID/Passport/DOB), `PHONE`, `EMAIL`, `BANK_ACCOUNT`, and `ADDRESS` locally in a deterministic Session Vault while preserving allowlisted monetary amounts (`HKD`), percentages (`%`), durations, and `[PAGE N]` / clause citations.
-- **Formal `UNSAT` Contradiction Proofs:** `src/z3_engine.py` compiles clauses into isolated `z3.Solver(unsat_core=True)` checks across 5 residential tenancy conflict classes (`LOCK_IN_VS_BREAK_CLAUSE`, `DEPOSIT_REFUND_VS_FORFEITURE`, `NOTICE_PERIOD_CONFLICT`, `RENT_ESCALATION_CAP_VIOLATION`, `LATE_FEE_CAP_VIOLATION`) — never asking the LLM to write or execute Z3/Python code.
-- **Crash-Safe Worst-Case Optimization:** `z3.Optimize()` evaluates non-contradictory worst-case financial exposure (`early_exit_penalty + forfeited_deposit + late_fee`) alongside hidden auto-renewal traps and sole-discretion ambiguous clauses.
-- **Instant `0-Token` What-If Simulator:** Tenants drag interactive sliders (`exit_month`, `notice_days`, `late_days`) in Streamlit and get deterministic legal/financial updates in **<1 ms** with **0 LLM tokens**.
+- **Local PII Shield (`src/pii_shield.py`):** Indexes pages (`[PAGE N]`) via PyMuPDF and deterministically masks 6 structured categories (`PERSON`, `ID_NUMBER`, `PHONE`, `EMAIL`, `BANK_ACCOUNT`, `ADDRESS`) while allowlisting currency figures (`HKD`), percentages (`%`), durations, and clause citations. Caught **`100/100`** structured entities in the synthetic benchmark and **`2/2`** HKIDs on the official HKSAR RVD sample; honest real-PDF auditing also surfaced multi-line PDF table cells missed by regex (`3/8` caught on RVD 12p), motivating Phase-2 local NER (`Microsoft Presidio / spaCy`).
+- **Typed Formalization & Completeness Guard (`src/formalizer.py`, `src/llm_client.py`):** Enforces a type-checked `PIIResult` boundary so raw text cannot reach Gemini. Runs `gemini-4-hydrogen` with automatic failover to `gemini-3.5-flash-lite` on persistent `503`/`429` errors, backed by Pydantic v2 validation retries and `check_ir_completeness()` (`IRCompletenessError`) when stated rent or deposit figures are silently omitted.
+- **Deterministic Z3 SMT Verification (`src/z3_engine.py`):** Compiles extracted JSON directly into Microsoft Z3 (`z3-solver v5.5.0`) — **never asking the LLM to generate or execute Z3/Python code** — proving 5 formal `UNSAT` contradiction classes (`LOCK_IN_VS_BREAK_CLAUSE`, `DEPOSIT_REFUND_VS_FORFEITURE`, `NOTICE_PERIOD_CONFLICT`, `RENT_ESCALATION_CAP_VIOLATION`, `LATE_FEE_CAP_VIOLATION`), crash-safe `z3.Optimize()` worst-case exposure, and `<1 ms` local What-If queries (`POST /api/simulate`).
+- **Citation-Backed UI & Browser Rehydration (`api.py`, `frontend/`, `src/explainer.py`):** Split-View React + TypeScript + Recharts workspace with click-to-scroll clause highlighting, `PII Masked ↔ Original` local toggle, browser-memory-only PII rehydration, and dual HTTP 400 raw-PII blocking gates on optional cloud email polishing (`POST /api/redline/polish`).
 
 ---
 
-## Empirical Benchmark: Pure LLM vs. ClauseProof Neuro-Symbolic
+## Empirical Validation (Dual-Model Benchmark & Real Public HK PDFs)
 
-Evaluated live on **10 diverse multi-page English residential tenancy agreements** (4 conflict contracts, 3 financial-trap contracts, 3 clean contracts; **30 What-If queries total**) using the exact same model (`gemini-4-hydrogen`, `temperature=0.0`).
+### 1. Controlled 10-Lease Suite (30 What-If Queries, `temperature=0.0`)
 
-- **Model:** `gemini-4-hydrogen` (`temperature=0.0`)
-- **Dataset:** 10 multi-page English tenancy contracts (30 What-If queries)
-- **Run Timestamp (UTC):** `2026-12-13 14:54:16 UTC`
-- **Reproduction Command:** `.venv\Scripts\python.exe eval\run_benchmark.py`
+We evaluate head-to-head against a Pure LLM baseline on 10 multi-page English tenancy contracts (4 conflict, 3 trap, 3 clean; 30 What-If queries). Both favorable and adverse metrics, as well as both initial one-time audit latency and post-extraction What-If latency, are reported separately for apples-to-apples transparency:
 
-| Metric | Pure LLM Baseline (`gemini-4-hydrogen`) | ClauseProof (Neuro-Symbolic Z3) |
-| :--- | :---: | :---: |
-| **Contract Status Accuracy** | 100.0% (10/10) | 90.0% (9/10) |
-| **Conflict Detection Precision** | 100.0% | 100.0% |
-| **Conflict Detection Recall** | 100.0% | 81.8% |
-| **Conflict Detection F1** | 100.0% | 90.0% |
-| **False Positive Rate (Clean Contracts)** | 0.0% (0/3) | 0.0% (0/3) |
-| **Worst-Case Exposure Exact Match (±HKD 1)** | 60.0% (6/10) | 90.0% (9/10) |
-| **What-If Arithmetic Exact Match (30 Queries)** | 80.0% (24/30) | 93.3% (28/30) |
-| **What-If Legal Termination Accuracy (30 Queries)** | 100.0% (30/30) | 96.7% (29/30) |
-| **Total Tokens Used for 30 What-If Queries** | 15,108 tokens | **0 tokens** |
-| **Raw PII Entities Sent to Cloud** | 100 entities | **0 entities** |
-| **Average LLM Latency / Contract** | 14,936.5 ms | 11,756.0 ms |
-| **Average Z3 Verification Latency / Contract** | N/A | 268.338 ms |
-| **Average What-If Latency / Contract (3 Queries)** | 9,759.0 ms | 0.157 ms |
+| Metric | Pure LLM v1 (`gemini-4-hydrogen`) | ClauseProof v1 (`gemini-4`, Pre-Guard) | Pure LLM v2 (`3.5-flash-lite`) | ClauseProof v2 (`3.5-flash-lite`, Guard) |
+| :--- | :---: | :---: | :---: | :---: |
+| **Status Accuracy** | **100.0% (10/10)** | 90.0% (9/10) | 100.0% (10/10) | **100.0% (10/10)** |
+| **Conflict Precision / Recall / F1** | **100 / 100 / 100%** | 100 / 81.8 / 90.0% | 100 / 100 / 100% | **100 / 100 / 100%** |
+| **Clean-Lease False Positive Rate** | 0.0% (0/3) | 0.0% (0/3) | 0.0% (0/3) | 0.0% (0/3) |
+| **Worst-Case Exposure Exact (±HKD 1)** | 60.0% (6/10) | **90.0% (9/10)** | 10.0% (1/10) | **100.0% (10/10)** |
+| **What-If Math Exact (30 Queries)** | 80.0% (24/30) | **93.3% (28/30)** | 43.3% (13/30) | **100.0% (30/30)** |
+| **What-If Legal Termination (30 Queries)** | **100.0% (30/30)** | 96.7% (29/30) | 96.7% (29/30) | **100.0% (30/30)** |
+| **Marginal What-If Tokens (30 Queries)** | 15,108 tok | **0 tok** | 13,491 tok | **0 tok** |
+| **Upfront Avg Tokens / Break-Even** | 1,989.9 tok | 3,614.0 tok (~3.2 Q) | 1,611.2 tok | 2,401.1 tok (~1.8 Q) |
+| **Benchmark PII Sent to Cloud** | 100 / 100 | **0 / 100** | 100 / 100 | **0 / 100** |
+| **Initial 1-Time Audit Latency (LLM + Z3)** | 14.94 s | **12.02 s** (11.76s + 0.27s) | 18.76 s\* | 26.74 s\* (incl. 503 retries) |
+| **Post-Extract What-If Latency (3 Queries)** | 9,759.0 ms | **0.157 ms** | 13,734.4 ms | **0.969 ms** |
 
-### Error Analysis (Neural-to-Symbolic Translation Bottleneck)
+*\*Run v2 (`2026-12-15 UTC`) latency includes live Gemini API `503` backoff retries. Run v1 (`2026-12-13 UTC`) logs are preserved verbatim in [`eval/results/benchmark_summary.md`](eval/results/benchmark_summary.md) and [`eval/results/benchmark_results.json`](eval/results/benchmark_results.json).*
 
-- Full audit logs are archived in [`eval/results/benchmark_summary.md`](eval/results/benchmark_summary.md) and [`eval/results/benchmark_results.json`](eval/results/benchmark_results.json).
-- **Root Cause of Single Miss:** ClauseProof's single miss (`9/10` status accuracy, `81.8%` conflict recall) occurred on **`C02_conflict_rent_cap_and_late_cap`**, where Layer 2 (`gemini-4-hydrogen` Formalizer) returned an under-extracted `47`-token `TenancyContractIR` JSON (leaving Z3 with empty clause lists to verify) — illustrating a *Neural-to-Symbolic Translation Bottleneck* rather than a solver error.
-- **Solver & Privacy Reliability:** Across all `9` properly formalized contracts, Layer 3 (Z3 SMT Engine) achieved **100% arithmetic exactness**, **100.0% conflict precision**, and **0.0% false positive rate** on clean contracts, while Pure LLM hallucinated worst-case financial exposure on `4/10` contracts (e.g., HKD 234,000 vs. HKD 54,000 on `C01`, HKD 50,000 vs. HKD 2,000 on `C07`), leaked **100 raw PII entities** (vs. **0** for ClauseProof), and consumed **15,108 tokens** / **9,759.0 ms** per contract for 30 What-If queries (vs. **0 tokens** / **0.157 ms** for ClauseProof).
+#### Honest Error Analysis & Non-Confounding Note
+- **Model-Size Decoupling:** Moving from `gemini-4-hydrogen` to lightweight failover model `gemini-3.5-flash-lite` caused Pure LLM worst-case exposure exactness to drop from `60.0%` to **`10.0% (1/10)`**, whereas delegating arithmetic to Z3 preserved exactness (`90.0%` v1, **`100.0%`** v2).
+- **Pre-Guard v1 Root Cause & Deterministic Causal Proof:** ClauseProof's sole v1 miss (`C02_conflict_rent_cap_and_late_cap`) came from Layer 2 emitting a `47`-token empty IR (`0` rules), causing all v1 status (`90%`), recall (`81.8%`), and legal What-If (`96.7%`) misses. Because Run v1 (`gemini-4-hydrogen`, pre-guard) and Run v2 (`3.5-flash-lite`, post-guard) vary both model and guard, we proved guard causality deterministically by replaying `C02`'s exact empty IR through `check_ir_completeness()` — which raises `IRCompletenessError` on missing `monthly_rent` & `security_deposit` and triggers automatic retry (covered by `tests/test_phase2_pipeline.py::test_formalizer_self_correction_retry_and_guards`).
+
+### 2. Out-of-Distribution (OOD) Validation on Real Public Hong Kong PDFs
+
+Tested end-to-end on 3 real public Hong Kong tenancy documents outside our synthetic benchmark (`gemini-3.5-flash-lite`, `2026-12-15 UTC`):
+
+| Audit ID | Public Hong Kong Source Document | Verdict & Z3 Solve Time | Honest PII Audit (v1 Regex) |
+| :--- | :--- | :--- | :--- |
+| **OOD-1** | **HKSAR Housing Bureau / RVD** Official Part IVA Regulated Tenancy Sample (`rvd.gov.hk`, 12 pages, verbatim untouched) | **`VERIFIED_CLEAN`** (`71.0 ms` Z3, `0` false positives; extracted `HKD 5,000/mo`, `24m`, `1m` dep) | **`3/8`** caught (`2/2` HKIDs & flat address); 5 names/phones split across multi-line PDF table rows missed → Phase-2 local Presidio NER |
+| **OOD-2** | **HKU Faculty of Law CLIC** Official DIY Residential Tenancy Template (`clic.org.hk`, 9 pages, filled fair 24m terms) | **`VERIFIED_CLEAN`** (`164.8 ms` Z3, `0` false positives; extracted `HKD 18,500/mo`, `24m`, `2m` dep) | **`5/5`** masked cleanly (names, HKIDs, address) |
+| **OOD-3** | **HKU Faculty of Law CLIC** Template (9 pages) + 1 Conflicting Page-9 Landlord Rider | **`CRITICAL_CONFLICT`** (`123.5 ms` Z3; `3/3` UNSAT proofs: Lock-In, Deposit, Notice; exact **`HKD 55,500.00`** exposure) | **`5/5`** masked cleanly |
 
 ---
 
 ## Local Quickstart
 
-### 1. Windows (PowerShell)
+### 1. Run the React + FastAPI Split-View App (Recommended — Matches Live Demo)
 
+#### Windows (PowerShell)
 ```powershell
 python -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 Copy-Item .env.example .env
-# Edit .env and set GEMINI_API_KEY, MODEL_NAME=gemini-4-hydrogen, and FALLBACK_MODEL_NAME=gemini-3.5-flash-lite
+# Edit .env and set GEMINI_API_KEY, MODEL_NAME=gemini-4-hydrogen, FALLBACK_MODEL_NAME=gemini-3.5-flash-lite
+
+# Build React frontend once
+Set-Location frontend
+npm install
+npm run build
+Set-Location ..
+
+# Run all 47 automated tests
 .venv\Scripts\python.exe -m pytest -v
-.venv\Scripts\python.exe -m streamlit run app.py
+
+# Start unified FastAPI + React SPA server on http://127.0.0.1:7860
+.venv\Scripts\python.exe -m uvicorn api:app --host 127.0.0.1 --port 7860
 ```
 
-### 2. macOS / Linux
-
+#### macOS / Linux
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
-# Edit .env and set GEMINI_API_KEY, MODEL_NAME=gemini-4-hydrogen, and FALLBACK_MODEL_NAME=gemini-3.5-flash-lite
+# Edit .env with GEMINI_API_KEY, MODEL_NAME, and FALLBACK_MODEL_NAME
+
+(cd frontend && npm install && npm run build)
 pytest -v
-streamlit run app.py
+uvicorn api:app --host 127.0.0.1 --port 7860
+```
+
+### 2. Reproduce the Controlled 10-Contract Benchmark
+```powershell
+.venv\Scripts\python.exe eval\run_benchmark.py
+```
+
+### 3. Legacy Streamlit Prototype (Optional)
+```powershell
+.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
 ---
 
-## Streamlit Community Cloud Deployment
+## Docker & Render Deployment
 
-1. Push this repository to GitHub (ensure `.env` and `.venv/` remain excluded via `.gitignore`).
-2. In [Streamlit Community Cloud](https://share.streamlit.io/), create a new app pointing to `app.py` (Python 3.12).
-3. Under **App Settings → Secrets**, add:
-   ```toml
-   LLM_PROVIDER = "gemini"
-   GEMINI_API_KEY = "your_real_gemini_api_key"
-   MODEL_NAME = "gemini-4-hydrogen"
-   FALLBACK_MODEL_NAME = "gemini-3.5-flash-lite"
-   ```
-4. Deploy — `.streamlit/config.toml` automatically configures headless server mode and the Light Editorial LegalTech UI theme.
+This repository includes a multi-stage [`Dockerfile`](Dockerfile) (`node:22-slim` frontend build + lean `python:3.12-slim` runtime using [`requirements-docker.txt`](requirements-docker.txt) with `libgomp1` for Z3) and a one-click [`render.yaml`](render.yaml) Render Blueprint (`runtime: docker`, `plan: free`, `region: singapore`, `healthCheckPath: /api/health`):
+
+```bash
+docker build -t clauseproof-z3 .
+docker run -p 7860:7860 -e GEMINI_API_KEY="your_key" clauseproof-z3
+```
 
 ---
 
-## Future Roadmap (Domain Plugin Scalability)
+## Modular Domain-Pack Architecture & Roadmap
 
-While this MVP focuses deeply on **English Residential Tenancy Agreements** (targeting high-impact pain points for students and renters in Hong Kong), the 4-layer Neuro-Symbolic architecture is domain-agnostic. Layer 1 (Local PII Shield), Layer 2 (Structured Formalizer + Pydantic Retry), and Layer 4 (Plain Explainer & Redline Drafter) can be reused unchanged to verify **Property Sales**, **Employment**, and **Loan / SaaS** contracts simply by plugging in a new modular **`(Pydantic Schema + Z3 Rule Pack)`** pair.
+ClauseProof separates shared infrastructure from vertical-specific verification modules:
+- **Reused Core Infrastructure:** PyMuPDF page indexing, local PII vault & redaction layer, fault-tolerant Gemini retry/failover client, Split-View citation UI, and browser-only PII rehydration.
+- **Per-Vertical Domain Pack:** Domain Pydantic IR schema, tailored extraction prompt, deterministic Z3 rule compiler, and plain-language explainer/redline templates.
+
+**Planned Semi-Final & Final Milestones (Jan–Mar 2027):**
+1. **Local NER Privacy Upgrade:** Integrate on-device `Microsoft Presidio / spaCy` alongside regex to close multi-line PDF table gaps (such as RVD table rows) with zero cloud dependency.
+2. **Bilingual Hong Kong Leases + Local OCR:** Support Traditional Chinese / English bilingual leases and scanned landlord PDFs locally.
+3. **Next 2 Priority Domain Packs:** Commercial Leases and Employment Contracts.
 
 ---
 
-## Non-Legal-Advice Disclaimer
+## Privacy Governance & Non-Legal-Advice Disclaimer
 
-ClauseProof is an educational and technical verification prototype for mathematical and logical consistency analysis of residential tenancy agreements. Its outputs, Z3 formal proofs, financial simulations, and draft negotiation emails **do not constitute legal advice** and should not replace consultation with a qualified Hong Kong solicitor or legal professional.
+- **HK PDPO (Cap. 486, Schedule 1) Design Principles:** ClauseProof's local masking architecture is engineered around **DPP1** (data minimization before external API transfer) and **DPP4** (protecting sensitive HKID/bank identifiers locally) — especially critical for estate agencies, property portals, university housing offices, and SaaS platforms acting as data users. This reflects a technical privacy-by-design architecture rather than formal legal certification.
+- **Non-Legal-Advice Notice:** ClauseProof provides deterministic mathematical and logical consistency verification only. Its outputs, Z3 proofs, What-If calculations, and draft negotiation emails **do not constitute formal Hong Kong legal advice** and do not replace consultation with a qualified Hong Kong solicitor.
