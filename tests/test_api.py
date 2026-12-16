@@ -341,3 +341,36 @@ def test_error_responses_never_leak_gemini_api_key(monkeypatch):
     assert res.status_code == 502
     assert sentinel_key not in res.text
     assert "[REDACTED]" in res.json()["detail"]
+
+
+def test_builtin_samples_use_bundled_ir_without_api_key_and_bypass_calls_live(monkeypatch):
+    # Even with zero GEMINI_API_KEY configured, all 3 built-in samples run live PII + Z3 via bundled IR
+    monkeypatch.setenv("GEMINI_API_KEY", "")
+    client = TestClient(api.app)
+
+    expected = [
+        ("sample_1_conflict_break_deposit", "CRITICAL_CONFLICT", 3, 54000.0),
+        ("sample_2_traps_renewal_latefee", "FINANCIAL_TRAP_WARNING", 0, 28800.0),
+        ("sample_3_clean_fair_contract", "VERIFIED_CLEAN", 0, 0.0),
+    ]
+    for sample_id, status, conflict_cnt, exposure in expected:
+        res = client.post("/api/verify", data={"sample_id": sample_id})
+        assert res.status_code == 200, f"{sample_id} failed: {res.text}"
+        body = res.json()
+        assert body["telemetry"]["ir_source"] == "bundled_sample_ir"
+        assert body["telemetry"]["llm_latency_ms"] == 0.0
+        assert body["verification"]["status"] == status
+        assert len(body["verification"]["conflicts"]) == conflict_cnt
+        assert body["verification"]["worst_case_exposure"] == exposure
+        assert body["verification"]["z3_solve_time_ms"] >= 0
+
+    # Explicit bypass_cache=true ("Re-run Z3 Audit") bypasses bundled IR and calls live LLM
+    stub = _StubLLMClient(ir=_sample_1_ir())
+    monkeypatch.setattr(api, "_build_llm_client", lambda **kwargs: stub)
+    rerun = client.post(
+        "/api/verify",
+        data={"sample_id": "sample_1_conflict_break_deposit", "bypass_cache": "true"},
+    )
+    assert rerun.status_code == 200
+    assert rerun.json()["telemetry"]["ir_source"] == "live_gemini"
+    assert stub.calls == 1

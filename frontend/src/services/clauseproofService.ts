@@ -153,6 +153,7 @@ export interface BackendVerifyResponse {
   };
   telemetry: {
     model_used: string;
+    ir_source?: 'bundled_sample_ir' | 'memory_cache' | 'live_gemini';
     llm_latency_ms: number;
     z3_solve_ms: number;
     tokens_in: number;
@@ -788,6 +789,7 @@ export function adaptVerifyResponse(
     whatIfInitial: adaptSimulateResponse(raw.what_if_initial, currency),
     telemetry: {
       modelUsed: raw.telemetry.model_used,
+      irSource: raw.telemetry.ir_source || 'live_gemini',
       llmLatencyMs: raw.telemetry.llm_latency_ms,
       z3SolveMs: raw.telemetry.z3_solve_ms,
       tokensIn: raw.telemetry.tokens_in,

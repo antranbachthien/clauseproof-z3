@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 import threading
@@ -49,6 +50,7 @@ from src.z3_engine import _extract_base_terms
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB safety ceiling
 FRONTEND_DIST_DIR = PROJECT_ROOT / "frontend" / "dist"
 SAMPLES_DIR = PROJECT_ROOT / "data" / "samples"
+BUNDLED_SAMPLE_IR_DIR = SAMPLES_DIR / "cached_ir"
 
 _PAGE_SPLIT_RE = re.compile(r"(?m)^\[PAGE\s+(\d+)\]\s*$")
 
@@ -201,6 +203,30 @@ def _put_cached_ir(
         _MASKED_IR_CACHE.move_to_end(cache_key)
         while len(_MASKED_IR_CACHE) > _IR_CACHE_MAX_SIZE:
             _MASKED_IR_CACHE.popitem(last=False)
+
+
+def _load_bundled_sample_ir(
+    sample_id: str,
+    expected_masked_sha256: str,
+) -> tuple[TenancyContractIR, dict[str, Any], str] | None:
+    """Load SHA-256-verified bundled IR for built-in samples (0 Gemini API quota)."""
+    snapshot_path = BUNDLED_SAMPLE_IR_DIR / f"{sample_id}.json"
+    if not snapshot_path.is_file():
+        return None
+    try:
+        payload = json.loads(snapshot_path.read_text(encoding="utf-8"))
+        if payload.get("masked_text_sha256") != expected_masked_sha256:
+            return None
+        ir = TenancyContractIR.model_validate(payload["ir"])
+        metrics = {
+            "input_tokens": int(payload.get("tokens_in", 0) or 0),
+            "output_tokens": int(payload.get("tokens_out", 0) or 0),
+            "latency_ms": 0.0,
+        }
+        model_used = str(payload.get("model_used") or MODEL_NAME).strip() or MODEL_NAME
+        return ir, metrics, model_used
+    except Exception:
+        return None
 
 
 def _build_llm_client(
@@ -489,36 +515,46 @@ async def verify_contract_endpoint(
     masked_pages = _split_marked_pages(pii_result.masked_text, pages)
     original_pages = _split_marked_pages(pii_result.original_text, pages)
 
-    # Layer 2: Gemini Structured Formalizer (masked_text ONLY) + SHA-256 Masked-IR Cache
+    # Layer 2: Gemini Structured Formalizer (masked_text ONLY) + Bundled Sample IR / Session Cache
     cache_eligible = (
         (not bypass_cache)
         and (effective_key is None)
         and (_build_llm_client is _ORIGINAL_BUILD_LLM_CLIENT)
     )
-    cache_key = ""
-    if cache_eligible:
-        masked_digest = hashlib.sha256(pii_result.masked_text.encode("utf-8")).hexdigest()
-        cache_key = f"{masked_digest}|{(primary_model or '').strip()}"
+    masked_digest = hashlib.sha256(pii_result.masked_text.encode("utf-8")).hexdigest()
+    cache_key = f"{masked_digest}|{(primary_model or '').strip()}" if cache_eligible else ""
+    ir_source = "live_gemini"
 
     try:
-        cached = _get_cached_ir(cache_key) if cache_eligible else None
-        if cached is not None:
-            ir, llm_metrics, model_used = cached
-            llm_metrics["latency_ms"] = 0.0
+        bundled = (
+            _load_bundled_sample_ir(resolved_sample_id, masked_digest)
+            if (cache_eligible and resolved_sample_id is not None)
+            else None
+        )
+        if bundled is not None:
+            ir, llm_metrics, model_used = bundled
+            ir_source = "bundled_sample_ir"
         else:
-            llm_client = _build_llm_client(
-                api_key=effective_key,
-                model_name=primary_model,
-                fallback_model_name=fallback_model,
-            )
-            ir, llm_metrics = await run_in_threadpool(
-                extract_contract_ir, pii_result=pii_result, llm_client=llm_client
-            )
-            model_used = getattr(llm_client, "last_used_model", None) or getattr(
-                llm_client, "model_name", MODEL_NAME
-            )
-            if cache_eligible:
-                _put_cached_ir(cache_key, ir, llm_metrics, model_used)
+            cached = _get_cached_ir(cache_key) if cache_eligible else None
+            if cached is not None:
+                ir, llm_metrics, model_used = cached
+                llm_metrics["latency_ms"] = 0.0
+                ir_source = "memory_cache"
+            else:
+                llm_client = _build_llm_client(
+                    api_key=effective_key,
+                    model_name=primary_model,
+                    fallback_model_name=fallback_model,
+                )
+                ir, llm_metrics = await run_in_threadpool(
+                    extract_contract_ir, pii_result=pii_result, llm_client=llm_client
+                )
+                model_used = getattr(llm_client, "last_used_model", None) or getattr(
+                    llm_client, "model_name", MODEL_NAME
+                )
+                ir_source = "live_gemini"
+                if cache_eligible:
+                    _put_cached_ir(cache_key, ir, llm_metrics, model_used)
 
         if not ir.contract_title.strip():
             ir = ir.model_copy(update={"contract_title": contract_title_hint})
@@ -594,6 +630,7 @@ async def verify_contract_endpoint(
         "redline_draft": redline_draft,
         "telemetry": {
             "model_used": model_used,
+            "ir_source": ir_source,
             "llm_latency_ms": float(llm_metrics.get("latency_ms", 0.0) or 0.0),
             "z3_solve_ms": report.z3_solve_time_ms,
             "tokens_in": int(llm_metrics.get("input_tokens", 0) or 0),

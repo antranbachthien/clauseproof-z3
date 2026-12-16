@@ -92,7 +92,11 @@ export function PrivacyAuditTab({ contract }: PrivacyAuditTabProps) {
           <div className="px-3.5 py-2.5 border-r border-[#E5E5E0]">
             <div className="text-[11px] text-[#6B7280]">LLM Latency</div>
             <div className="font-mono text-[11.5px] font-semibold text-[#111827] mt-0.5">
-              {contract.telemetry.llmLatencyMs.toFixed(0)} ms
+              {contract.telemetry.irSource === 'bundled_sample_ir'
+                ? '0 ms (Bundled IR · 0 quota)'
+                : contract.telemetry.irSource === 'memory_cache'
+                  ? '0 ms (Session cache)'
+                  : `${contract.telemetry.llmLatencyMs.toFixed(0)} ms (Live API)`}
             </div>
           </div>
           <div className="px-3.5 py-2.5">
@@ -102,6 +106,15 @@ export function PrivacyAuditTab({ contract }: PrivacyAuditTabProps) {
             </div>
           </div>
         </div>
+        {contract.telemetry.irSource === 'bundled_sample_ir' && (
+          <p className="text-[11.5px] text-[#4B5563] bg-[#F7F7F5] border border-[#E5E5E0] rounded px-3 py-2 leading-relaxed">
+            Built-in sample loaded from a SHA-256-verified pre-extracted Gemini IR snapshot
+            (0 daily API quota consumed). Layer 1 PII Shield, Layer 3 Z3 v
+            {contract.telemetry.z3Version} proofs, and Layer 4 Redline ran live on CPU. Click{' '}
+            <span className="font-semibold text-[#111827]">Re-run Z3 Audit</span> or upload any
+            custom .pdf/.txt to call live Gemini.
+          </p>
+        )}
       </section>
 
       {/* Layer 1: Zero-PII Cloud Proof */}

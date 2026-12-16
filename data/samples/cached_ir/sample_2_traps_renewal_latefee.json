@@ -1,0 +1,75 @@
+{
+  "sample_id": "sample_2_traps_renewal_latefee",
+  "masked_text_sha256": "e0b80c2ac9dfe182730db279e94e9ef02b6c0203c370632664cd2f3bdbac870a",
+  "model_used": "gemini-3.1-flash-lite",
+  "extracted_at_utc": "2026-12-16T10:31:05.398217+00:00",
+  "tokens_in": 1550,
+  "tokens_out": 674,
+  "ir": {
+    "contract_title": "RESIDENTIAL TENANCY AGREEMENT (SAMPLE 2 - FINANCIAL TRAPS)",
+    "terms": [
+      {
+        "ref": {
+          "clause_id": "CLAUSE 1.1",
+          "page_number": 1,
+          "quote": "The Landlord lets the Premises for a fixed term of 12 months starting on 1 September 2026 at a monthly rent of HKD 20,000 per month. The Tenant shall pay a security deposit of 2 months rent (HKD 40,000) upon signing this Agreement."
+        },
+        "lease_duration_months": 12,
+        "monthly_rent": 20000.0,
+        "currency": "HKD",
+        "security_deposit_months": 2.0,
+        "security_deposit_amount": 40000.0
+      }
+    ],
+    "exit_rules": [
+      {
+        "ref": {
+          "clause_id": "CLAUSE 4.1",
+          "page_number": 2,
+          "quote": "Early termination by the Tenant before Month 12 is not permitted."
+        },
+        "rule_type": "lock_in",
+        "applies_before_month": 12,
+        "applies_from_month": null,
+        "allow_termination": false,
+        "required_notice_days": null,
+        "penalty_in_rent_months": null,
+        "forfeit_deposit_ratio": null,
+        "deposit_refundable_if_conditions_met": null
+      }
+    ],
+    "renewal_rules": [
+      {
+        "ref": {
+          "clause_id": "CLAUSE 7.1",
+          "page_number": 2,
+          "quote": "Unless the Tenant delivers at least 90 days prior written opt-out notice before expiry of the term, this tenancy shall automatically renew for a further 12 months with an automatic 12% monthly rent increase"
+        },
+        "auto_renew": true,
+        "opt_out_notice_days": 90,
+        "rent_increase_percent": 12.0,
+        "max_legal_or_agreed_increase_percent": null
+      }
+    ],
+    "late_payment_rules": [
+      {
+        "ref": {
+          "clause_id": "CLAUSE 8.2",
+          "page_number": 2,
+          "quote": "If rent remains unpaid after a 3 days grace period from the due date, the Tenant shall pay an uncapped daily late fee of HKD 400 per day"
+        },
+        "grace_period_days": 3,
+        "daily_late_fee_amount": 400.0,
+        "daily_late_fee_percent": null,
+        "max_late_fee_cap": null
+      }
+    ],
+    "unverified_ambiguous_clauses": [
+      {
+        "clause_id": "CLAUSE 10.4",
+        "page_number": 3,
+        "quote": "Landlord may deduct reasonable administrative and refurbishment charges at Landlord's sole discretion from the security deposit upon termination or expiry of the tenancy."
+      }
+    ]
+  }
+}

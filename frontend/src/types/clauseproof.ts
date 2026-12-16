@@ -150,8 +150,11 @@ export interface RedlineDraft {
   body: string;
 }
 
+export type IrSource = 'bundled_sample_ir' | 'memory_cache' | 'live_gemini';
+
 export interface TelemetryInfo {
   modelUsed: string;
+  irSource?: IrSource;
   llmLatencyMs: number;
   z3SolveMs: number;
   tokensIn: number;

@@ -16,11 +16,12 @@ ClauseProof is a Neuro-Symbolic AI agent built for the **Hong Kong AI Agents Cha
 Try the deployed **React + FastAPI + Z3** Editorial LegalTech web application directly in your browser:
 
 👉 **[Launch ClauseProof Live Demo (Render Docker — React + FastAPI)](https://clauseproof-z3.onrender.com)**  
-*(Hosted on Render Free Tier — first load after 15 minutes of inactivity takes ~30–50 seconds to wake up. Health endpoint: [`/api/health`](https://clauseproof-z3.onrender.com/api/health). Legacy Streamlit prototype: [Streamlit Cloud](https://clauseproof-z3-dx9pkbno5z5tfpz5uqzwy4.streamlit.app/).)*
+*(Hosted on Render Free Tier — first load after 15 minutes of inactivity takes ~30–50 seconds to wake up. Health endpoint: [`/api/health`](https://clauseproof-z3.onrender.com/api/health). Legacy Streamlit prototype: [Streamlit Cloud](https://clauseproof-z3-dx9pkbno5z5tfpz5uqzwy4.streamlit.app/).)*  
+*(**Gemini Free-Tier Quota Protection:** The 3 built-in Hong Kong samples run **independently of Gemini's daily API quota (`0` cloud calls)** using SHA-256-verified pre-extracted Gemini IR snapshots in [`data/samples/cached_ir/`](data/samples/cached_ir/), while **Layer 1 Local PII Shield**, **Layer 3 Z3 v5.5.0 proofs + What-If**, and **Layer 4 Redline Email** execute live on CPU on every run. Uploading any custom `.pdf`/`.txt` contract or clicking **`Re-run Z3 Audit`** executes live Gemini extraction via a 4-model failover chain, and judges can also set their own API key in **Settings (BYOK)**.)*
 
 **4-Step User Journey:**
 1. **Upload or Pick a Built-In Hong Kong Sample:** Drop an English `.pdf`/`.txt` tenancy agreement or click one of 3 built-in Hong Kong lease samples (`Sample 1: Conflicting Break Clause & Deposit Trap`, `Sample 2: Hidden Auto-Renewal & Uncapped Late Fee`, or `Sample 3: Clean Fair Standard Lease`).
-2. **Mask Locally & Prove with Z3:** Layer 1 masks structured PII locally on-device; Layer 2 extracts a typed `TenancyContractIR` via Gemini (`gemini-4-hydrogen` primary, `gemini-3.5-flash-lite` automatic failover) guarded by `check_ir_completeness()`; Layer 3 proves `UNSAT` conflicts and worst-case financial exposure in Z3.
+2. **Mask Locally & Prove with Z3:** Layer 1 masks structured PII locally on-device; Layer 2 loads the SHA-256-verified bundled IR snapshot for built-in samples (`0` quota) or extracts a live typed `TenancyContractIR` via Gemini (`gemini-3.5-flash-lite` primary with 4-model failover `gemini-3.1-flash-lite` → `gemini-3.8-flash` → `gemini-4-hydrogen`) guarded by `check_ir_completeness()`; Layer 3 proves `UNSAT` conflicts and worst-case financial exposure in Z3.
 3. **Explore Interactive 0-Token What-If Curves:** Switch to **Tab 2 (`What-If Simulator`)** and drag `Exit Month`, `Notice Given`, and `Rent Delay` sliders for instant `<1 ms` CPU recalculations and 12-month financial impact curves at **`0` marginal LLM tokens**.
 4. **Audit Privacy & Export Locally Rehydrated Redline:** Inspect **Tab 3 (`Privacy & Audit`)** to see exact masked cloud tokens and structured IR JSON, then use **Tab 4 (`Redline Email`)** to toggle browser-only PII rehydration (`0` network calls) and export a polite, clause-cited landlord negotiation draft.
 
@@ -37,7 +38,7 @@ flowchart LR
 ```
 
 - **Local PII Shield (`src/pii_shield.py`):** Indexes pages (`[PAGE N]`) via PyMuPDF and deterministically masks 6 structured categories (`PERSON`, `ID_NUMBER`, `PHONE`, `EMAIL`, `BANK_ACCOUNT`, `ADDRESS`) while allowlisting currency figures (`HKD`), percentages (`%`), durations, and clause citations. Caught **`100/100`** structured entities in the synthetic benchmark and **`2/2`** HKIDs on the official HKSAR RVD sample; honest real-PDF auditing also surfaced multi-line PDF table cells missed by regex (`3/8` caught on RVD 12p), motivating Phase-2 local NER (`Microsoft Presidio / spaCy`).
-- **Typed Formalization & Completeness Guard (`src/formalizer.py`, `src/llm_client.py`):** Enforces a type-checked `PIIResult` boundary so raw text cannot reach Gemini. Runs `gemini-4-hydrogen` with automatic failover to `gemini-3.5-flash-lite` on persistent `503`/`429` errors, backed by Pydantic v2 validation retries and `check_ir_completeness()` (`IRCompletenessError`) when stated rent or deposit figures are silently omitted.
+- **Typed Formalization & Completeness Guard (`src/formalizer.py`, `src/llm_client.py`):** Enforces a type-checked `PIIResult` boundary so raw text cannot reach Gemini. Built-in demo samples use SHA-256-verified bundled IR snapshots in `data/samples/cached_ir/` (`0` quota), while custom uploads and `Re-run Z3 Audit` run live across a 4-model Gemini failover chain (`gemini-3.5-flash-lite` → `gemini-3.1-flash-lite` → `gemini-3.8-flash` → `gemini-4-hydrogen`) on transient `503`/`504`/`429` errors, backed by Pydantic v2 validation retries and `check_ir_completeness()` (`IRCompletenessError`) when stated rent or deposit figures are silently omitted.
 - **Deterministic Z3 SMT Verification (`src/z3_engine.py`):** Compiles extracted JSON directly into Microsoft Z3 (`z3-solver v5.5.0`) — **never asking the LLM to generate or execute Z3/Python code** — proving 5 formal `UNSAT` contradiction classes (`LOCK_IN_VS_BREAK_CLAUSE`, `DEPOSIT_REFUND_VS_FORFEITURE`, `NOTICE_PERIOD_CONFLICT`, `RENT_ESCALATION_CAP_VIOLATION`, `LATE_FEE_CAP_VIOLATION`), crash-safe `z3.Optimize()` worst-case exposure, and `<1 ms` local What-If queries (`POST /api/simulate`).
 - **Citation-Backed UI & Browser Rehydration (`api.py`, `frontend/`, `src/explainer.py`):** Split-View React + TypeScript + Recharts workspace with click-to-scroll clause highlighting, `PII Masked ↔ Original` local toggle, browser-memory-only PII rehydration, and dual HTTP 400 raw-PII blocking gates on optional cloud email polishing (`POST /api/redline/polish`).
 
@@ -90,7 +91,7 @@ Tested end-to-end on 3 real public Hong Kong tenancy documents outside our synth
 python -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 Copy-Item .env.example .env
-# Edit .env and set GEMINI_API_KEY, MODEL_NAME=gemini-4-hydrogen, FALLBACK_MODEL_NAME=gemini-3.5-flash-lite
+# Edit .env and set GEMINI_API_KEY, MODEL_NAME=gemini-3.5-flash-lite, FALLBACK_MODEL_NAME=gemini-3.1-flash-lite
 
 # Build React frontend once
 Set-Location frontend
@@ -98,7 +99,7 @@ npm install
 npm run build
 Set-Location ..
 
-# Run all 47 automated tests
+# Run all 51 automated tests
 .venv\Scripts\python.exe -m pytest -v
 
 # Start unified FastAPI + React SPA server on http://127.0.0.1:7860
@@ -151,6 +152,24 @@ ClauseProof separates shared infrastructure from vertical-specific verification 
 1. **Local NER Privacy Upgrade:** Integrate on-device `Microsoft Presidio / spaCy` alongside regex to close multi-line PDF table gaps (such as RVD table rows) with zero cloud dependency.
 2. **Bilingual Hong Kong Leases + Local OCR:** Support Traditional Chinese / English bilingual leases and scanned landlord PDFs locally.
 3. **Next 2 Priority Domain Packs:** Commercial Leases and Employment Contracts.
+
+---
+
+## Originality & Resource Disclosure
+
+Per the **Hong Kong AI Agents Challenge Participant Handbook** disclosure guidelines, we proactively document all models, APIs, code, datasets, and external tools used in ClauseProof:
+
+- **Models & External APIs:**
+  - **Google Gemini API (`google-genai` SDK):** `gemini-3.5-flash-lite` (live runtime primary) with automatic 4-model failover across `gemini-3.1-flash-lite`, `gemini-3.8-flash`, and `gemini-4-hydrogen` (`temperature=0.0`, native Structured Outputs); `gemini-4-hydrogen` (Run v1) and `gemini-3.5-flash-lite` (Run v2) in the controlled evaluation suite.
+- **Code, Open-Source Libraries & External Tools:**
+  - **Core Verification & Backend:** `z3-solver v5.5.0` (Microsoft Research, MIT), `PyMuPDF` (`pymupdf`), `Pydantic v2`, `FastAPI`, `Uvicorn`, `python-dotenv`, `pytest`.
+  - **Frontend & Infrastructure:** `React`, `TypeScript`, `Tailwind CSS`, `Recharts`, `Lucide React`, `Docker`, and `Render` Free Tier (web hosting).
+- **Data Sources & Privacy Hygiene:**
+  - **Synthetic Competition Samples & Benchmark (`data/samples/`, `eval/benchmark_dataset.py`):** 3 built-in Hong Kong tenancy samples (plus SHA-256-verified pre-extracted IR snapshots in `data/samples/cached_ir/` for quota-free sample testing) and 10 synthetic benchmark leases (`30` What-If queries). All names, HKIDs, phones, emails, bank accounts, and street addresses in synthetic leases are 100% fabricated.
+  - **Public Out-of-Distribution Reference PDFs:** Official HKSAR Rating and Valuation Department (RVD) Part IVA Regulated Tenancy Sample (`rvd.gov.hk`, evaluated verbatim untouched) and HKU Faculty of Law CLIC DIY Residential Tenancy Template (`clic.org.hk`), used strictly for OOD verification.
+- **Originality, Author Attribution & AI-Assisted Development:**
+  - **Newly Built for Competition:** All system architecture, neuro-symbolic air-gap guardrails (`PROJECT_SPEC.md`, `project_context_technical_spec.md`), the 4-layer verification engine (`src/`), FastAPI service (`api.py`), Split-View React workspace (`frontend/`), controlled evaluation harness (`eval/`), and automated `pytest` suite (`tests/`) were designed and built from scratch for the **Hong Kong AI Agents Challenge (Round 1 — Open Track, Student Group)** by **Tran Bach Thien An** (**Team Vietdracode**, Solo Student Member, University of Economics and Law — VNU-HCM).
+  - **AI-Assisted Workflow:** Implementation, code refactoring, and documentation were **AI-assisted** using **Google Antigravity** coding agents operating strictly under the author's architectural specifications, privacy boundaries, and test verification gates.
 
 ---
 
