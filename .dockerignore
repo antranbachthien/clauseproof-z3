@@ -10,8 +10,11 @@ __pycache__/
 frontend/node_modules/
 frontend/dist/
 frontend/.aistudio/
-Thông tin cuộc thi/
-submission_drafts/
+01_NOP_BAI/
+02_KIEM_THU/
+03_THE_LE_CUOC_THI/
+04_NGUON_VA_NHAP/
+output/
 eval/
 tests/
 scripts/
