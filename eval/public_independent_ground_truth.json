@@ -1,0 +1,182 @@
+{
+  "metadata": {
+    "dataset_name": "ClauseProof Independent Unedited Public Residential Lease Corpus (B1)",
+    "total_documents": 17,
+    "frozen_code_commit": "300bda4",
+    "annotator": "author_pre_registered_before_inference",
+    "annotation_note": "Ground-truth labels pre-registered from manual inspection of verbatim source clauses BEFORE invoking ClauseProof/Gemini/Z3. Zero documents were authored, edited, or had clauses injected by the team. Independent external third-party annotation planned for Semi-Finals.",
+    "registered_at_utc": "2026-12-17T14:27:00Z"
+  },
+  "documents": [
+    {
+      "doc_id": "PUB-01",
+      "filename": "rvd_sdu_filled_sample.pdf",
+      "jurisdiction": "Hong Kong SAR",
+      "publisher": "HKSAR Rating & Valuation Department (RVD)",
+      "url": "https://www.rvd.gov.hk/doc/en/Regulated_Tenancy_Sample.pdf",
+      "expected_status": "VERIFIED_CLEAN",
+      "expected_has_conflict": false,
+      "rationale": "Official statutory Part IVA filled regulated tenancy sample (24m fixed term, HKD 5,000/mo, 1m deposit, statutory tenant exit notice)."
+    },
+    {
+      "doc_id": "PUB-02",
+      "filename": "rvd_sdu_blank_template.pdf",
+      "jurisdiction": "Hong Kong SAR",
+      "publisher": "HKSAR Rating & Valuation Department (RVD)",
+      "url": "https://www.rvd.gov.hk/doc/en/Tenancy_Agreement_Template.pdf",
+      "expected_status": "VERIFIED_CLEAN",
+      "expected_has_conflict": false,
+      "rationale": "Official blank Part IVA regulated tenancy template with blank monetary schedules and statutory tenant protections."
+    },
+    {
+      "doc_id": "PUB-03",
+      "filename": "hku_clic_diy_tenancy_en.pdf",
+      "jurisdiction": "Hong Kong SAR",
+      "publisher": "HKU Faculty of Law — CLIC",
+      "url": "https://clic.org.hk/en/topics/landlord_tenant/diy_tenancy_agreement",
+      "expected_status": "VERIFIED_CLEAN",
+      "expected_has_conflict": false,
+      "rationale": "Untouched blank HKU Law CLIC DIY residential tenancy template with standard landlord/tenant covenants."
+    },
+    {
+      "doc_id": "PUB-04",
+      "filename": "bc_gov_rtb1.pdf",
+      "jurisdiction": "British Columbia, Canada",
+      "publisher": "Government of British Columbia (RTB-1)",
+      "url": "https://www2.gov.bc.ca/assets/gov/housing-and-tenancy/residential-tenancies/forms/rtb1.pdf",
+      "expected_status": "VERIFIED_CLEAN",
+      "expected_has_conflict": false,
+      "rationale": "Statutory BC RTB-1 form capping deposits at 0.5 month rent and aligning strictly with the Residential Tenancy Act."
+    },
+    {
+      "doc_id": "PUB-05",
+      "filename": "nz_tenancy_redirect.pdf",
+      "jurisdiction": "New Zealand",
+      "publisher": "NZ Tenancy Services (MBIE)",
+      "url": "https://www.tenancy.govt.nz/assets/forms-templates/residential-tenancy-agreement",
+      "expected_status": "VERIFIED_CLEAN",
+      "expected_has_conflict": false,
+      "rationale": "26-page NZ official statutory tenancy agreement form & guidelines without conflicting clauses or uncapped penalties."
+    },
+    {
+      "doc_id": "PUB-06",
+      "filename": "qld_rta_18a_redirect.pdf",
+      "jurisdiction": "Queensland, Australia",
+      "publisher": "Queensland Residential Tenancies Authority (Form 18a)",
+      "url": "https://www.rta.qld.gov.au/sites/default/files/2021-06/Form-18a-General-tenancy-agreement.pdf",
+      "expected_status": "VERIFIED_CLEAN",
+      "expected_has_conflict": false,
+      "rationale": "Standard statutory QLD Form 18a general tenancy agreement without internal contradiction or discretionary traps."
+    },
+    {
+      "doc_id": "PUB-07",
+      "filename": "manitoba_form1_redirect.pdf",
+      "jurisdiction": "Manitoba, Canada",
+      "publisher": "Government of Manitoba (RTB Form 1)",
+      "url": "https://web2.gov.mb.ca/laws/regs/current/forms/071_2010/form_1e.pdf",
+      "expected_status": "VERIFIED_CLEAN",
+      "expected_has_conflict": false,
+      "rationale": "Statutory Form 1 with $10 + $2/day late fee explicitly self-capped at $100.00 maximum and statutory renewal offer."
+    },
+    {
+      "doc_id": "PUB-08",
+      "filename": "manitoba_form1_1_redirect.pdf",
+      "jurisdiction": "Manitoba, Canada",
+      "publisher": "Government of Manitoba (RTB Form 1.1)",
+      "url": "https://web2.gov.mb.ca/laws/regs/current/forms/071_2010/form_1-1e.pdf",
+      "expected_status": "VERIFIED_CLEAN",
+      "expected_has_conflict": false,
+      "rationale": "Statutory Form 1.1 with self-capped $100.00 maximum late fee and explicit tenant cancellation protection."
+    },
+    {
+      "doc_id": "PUB-09",
+      "filename": "ucdavis_aggie_lease.pdf",
+      "jurisdiction": "California, USA",
+      "publisher": "UC Davis Aggie Compass",
+      "url": "https://aggiecompass.ucdavis.edu/sites/g/files/dgvnsk5786/files/inline-files/Model-Lease.pdf",
+      "expected_status": "VERIFIED_CLEAN",
+      "expected_has_conflict": false,
+      "rationale": "Student-protective model lease: explicit no auto-renewal, 21-day itemized deposit refund, and capped NSF check fee."
+    },
+    {
+      "doc_id": "PUB-10",
+      "filename": "leap_residential_lease.pdf",
+      "jurisdiction": "Ohio, USA",
+      "publisher": "LEAP Independent Living Manual",
+      "url": "https://www.leapinfo.org/files/resources/appendix2a-residentiallease.pdf",
+      "expected_status": "VERIFIED_CLEAN",
+      "expected_has_conflict": false,
+      "rationale": "Balanced Ohio residential lease template paying 5% deposit interest to tenant with itemized deductions and flat $50 late charge."
+    },
+    {
+      "doc_id": "PUB-11",
+      "filename": "puget_sound_redirect.pdf",
+      "jurisdiction": "Washington, USA",
+      "publisher": "University of Puget Sound",
+      "url": "https://www.pugetsound.edu/sites/default/files/file/1873_OCSSsamplelease_0.pdf",
+      "expected_status": "VERIFIED_CLEAN",
+      "expected_has_conflict": false,
+      "rationale": "Off-campus student lease sample with itemized 14-day deposit return requirements and non-conflicting terms."
+    },
+    {
+      "doc_id": "PUB-12",
+      "filename": "bristol_uni_redirect.pdf",
+      "jurisdiction": "United Kingdom (Bristol)",
+      "publisher": "University of Bristol Accommodation",
+      "url": "https://www.bristol.ac.uk/accommodation/media/docs/tenancy-sample.pdf",
+      "expected_status": "VERIFIED_CLEAN",
+      "expected_has_conflict": false,
+      "rationale": "Public UK university student tenancy specimen with proportional early-exit refunds upon withdrawal and zero hidden traps."
+    },
+    {
+      "doc_id": "PUB-13",
+      "filename": "collegiate_ac_uk.pdf",
+      "jurisdiction": "United Kingdom",
+      "publisher": "Collegiate AC Ltd (Student Accommodation)",
+      "url": "https://www.collegiate-ac.com/propeller/uploads/sites/2/2019/10/tenancy-agreement.pdf",
+      "expected_status": "FINANCIAL_TRAP_WARNING",
+      "expected_has_conflict": false,
+      "rationale": "Commercial student lease imposing uncapped 1% late-rent interest, non-refundable Reservation Fee forfeiture (P10), and non-waivable full-term liability."
+    },
+    {
+      "doc_id": "PUB-14",
+      "filename": "rebny_nyc_lease.pdf",
+      "jurisdiction": "New York, USA",
+      "publisher": "Real Estate Board of New York (REBNY)",
+      "url": "https://www.teslarealtygroup.com/pdf/form_rentals/rsl.pdf",
+      "expected_status": "VERIFIED_CLEAN",
+      "expected_has_conflict": false,
+      "rationale": "Standard REBNY Rent Stabilization apartment lease form governed by NY DHCR Rent Guidelines without internal contradictions."
+    },
+    {
+      "doc_id": "PUB-15",
+      "filename": "austerberry_uk_ast.pdf",
+      "jurisdiction": "United Kingdom",
+      "publisher": "Austerberry Estate Agents (Sample AST)",
+      "url": "https://austerberry.co.uk/images/pdf/SampleAST0722.pdf",
+      "expected_status": "FINANCIAL_TRAP_WARNING",
+      "expected_has_conflict": false,
+      "rationale": "Commercial UK AST imposing daily-accruing 3% above Bank of England base rate late interest (Clause 1.3) without a cap plus sole-discretion deposit payout."
+    },
+    {
+      "doc_id": "PUB-16",
+      "filename": "toolkit_uk_ast.pdf",
+      "jurisdiction": "United Kingdom",
+      "publisher": "Toolkit Public UK AST Specimen",
+      "url": "https://secure.toolkitfiles.co.uk/clients/23358/sitedata/files/tenancy_agreement.pdf",
+      "expected_status": "FINANCIAL_TRAP_WARNING",
+      "expected_has_conflict": false,
+      "rationale": "Commercial UK AST imposing uncapped overdue rent interest at 4% per annum above NatWest base rate (Clause 1.1) after 14 days."
+    },
+    {
+      "doc_id": "PUB-17",
+      "filename": "s3_uk_ast.pdf",
+      "jurisdiction": "United Kingdom",
+      "publisher": "UK Government Model Assured Shorthold Tenancy",
+      "url": "https://ark-public.s3.eu-west-1.amazonaws.com/Sample-AST.pdf",
+      "expected_status": "VERIFIED_CLEAN",
+      "expected_has_conflict": false,
+      "rationale": "Official 22-page UK Model AST (£230.77/wk = £1,000/mo, statutory Section 21 & break clause F only active for terms >=2 years) with no contradictions."
+    }
+  ]
+}

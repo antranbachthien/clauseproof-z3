@@ -12,6 +12,7 @@ from src.schemas import (
 )
 from src.z3_engine import (
     detect_conflicts,
+    extract_minimal_unsat_core,
     simulate_what_if,
     verify_contract,
     z3_real_to_float,
@@ -451,3 +452,94 @@ def test_z3_real_to_float_variants() -> None:
     m = s.model()
     assert z3_real_to_float(m.eval(x, model_completion=True)) == 1.5
     assert z3_real_to_float(m.eval(y, model_completion=True)) == 7.0
+
+
+def test_joint_minimal_unsat_core_isolates_guilty_clauses_among_five_clauses() -> None:
+    """B3: Joint Z3 Solver + core.minimize isolates strictly the conflicting subset among 5 clauses."""
+    ir = TenancyContractIR(
+        contract_title="5-Clause Multi-Variable Interaction Test",
+        terms=[_base_term(rent=18000.0, duration=12, deposit_months=2.0)],
+        exit_rules=[
+            ExitRuleClause(
+                ref=_ref("Clause 4.1", 2, "Strict lock-in before Month 12."),
+                rule_type="lock_in",
+                applies_before_month=12,
+                allow_termination=False,
+            ),
+            ExitRuleClause(
+                ref=_ref("Clause 4.2", 2, "Break clause from Month 6 with 30 days notice & 100% refund."),
+                rule_type="break_clause",
+                applies_from_month=6,
+                allow_termination=True,
+                required_notice_days=30,
+                deposit_refundable_if_conditions_met=True,
+            ),
+            ExitRuleClause(
+                ref=_ref("Addendum A", 4, "Leaving before Month 12 forfeits 100% deposit & requires 60 days."),
+                rule_type="deposit_forfeiture",
+                applies_before_month=12,
+                required_notice_days=60,
+                forfeit_deposit_ratio=1.0,
+            ),
+        ],
+        renewal_rules=[
+            RenewalClause(
+                ref=_ref("Clause 9.1", 3, "Optional renewal capped at 5%; rent hike fixed at 3%."),
+                auto_renew=False,
+                rent_increase_percent=3.0,
+                max_legal_or_agreed_increase_percent=5.0,
+            )
+        ],
+        late_payment_rules=[
+            LatePaymentClause(
+                ref=_ref("Clause 6.1", 2, "HKD 150/day late fee capped at HKD 2,000."),
+                grace_period_days=5,
+                daily_late_fee_amount=150.0,
+                max_late_fee_cap=2000.0,
+            )
+        ],
+    )
+
+    is_unsat, core_labels, involved = extract_minimal_unsat_core(ir, exit_month_val=6)
+    assert is_unsat is True
+    assert len(core_labels) == 2
+    involved_ids = {ref.clause_id for ref in involved}
+    assert len(involved_ids) == 2
+    assert involved_ids.issubset({"Clause 4.1", "Clause 4.2", "Addendum A"})
+    # Harmless distractors must NEVER be blamed in the minimal UNSAT core
+    assert "Clause 6.1" not in involved_ids
+    assert "Clause 9.1" not in involved_ids
+
+
+def test_three_clause_transitive_interaction_pairwise_sat_joint_unsat() -> None:
+    """B3: 3 interacting clauses + 2 distractors where every pair is SAT, yet the 3-way joint core is UNSAT."""
+    exit_month = z3.Int("exit_month")
+    notice_month = z3.Int("notice_month")
+    late_fee = z3.Real("late_fee")
+    rent_inc = z3.Real("rent_inc")
+
+    c_a = notice_month >= 7                    # Must serve notice at Month 7 or later
+    c_b = exit_month == notice_month + 3       # 3-month notice buffer pushes exit >= Month 10
+    c_c = exit_month <= 9                      # Fixed-term exit blackout cutoff at Month 9
+    distractor_d = z3.And(late_fee >= 0, late_fee <= 2000)
+    distractor_e = z3.And(rent_inc >= 0, rent_inc <= 5)
+
+    # Every 2-clause pair is individually SATISFIABLE -> pairwise heuristics miss the conflict!
+    for pair in [(c_a, c_b), (c_a, c_c), (c_b, c_c)]:
+        ps = z3.Solver()
+        ps.add(*pair, distractor_d, distractor_e)
+        assert ps.check() == z3.sat
+
+    # Full 5-clause joint solve with core minimization isolates strictly {Clause_A, Clause_B, Clause_C}
+    s2 = z3.Solver()
+    s2.set(unsat_core=True)
+    s2.set("core.minimize", True)
+    s2.assert_and_track(c_a, "Clause_A")
+    s2.assert_and_track(c_b, "Clause_B")
+    s2.assert_and_track(c_c, "Clause_C")
+    s2.assert_and_track(distractor_d, "Clause_D_Distractor")
+    s2.assert_and_track(distractor_e, "Clause_E_Distractor")
+
+    assert s2.check() == z3.unsat
+    minimal_core = {str(x) for x in s2.unsat_core()}
+    assert minimal_core == {"Clause_A", "Clause_B", "Clause_C"}

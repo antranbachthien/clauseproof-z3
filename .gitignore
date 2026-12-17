@@ -6,6 +6,8 @@ __pycache__/
 .DS_Store
 Thông tin cuộc thi/
 submission_drafts/
+SUBMISSION/
+output/
 eval/results/checkpoints/
 frontend/node_modules/
 frontend/dist/

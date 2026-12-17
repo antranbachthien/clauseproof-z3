@@ -834,3 +834,100 @@ def verify_contract(ir: TenancyContractIR) -> VerificationReport:
         ambiguous_clauses=list(ir.unverified_ambiguous_clauses),
         z3_solve_time_ms=elapsed_ms,
     )
+
+
+def extract_minimal_unsat_core(
+    ir: TenancyContractIR,
+    exit_month_val: int,
+) -> Tuple[bool, List[str], List[ClauseRef]]:
+    """Compile all active contract constraints into one joint Z3 Solver with core minimization.
+
+    Demonstrates Z3's formal traceability value across interacting clauses: non-conflicting
+    distractor clauses (e.g., valid capped late fees or compliant renewal terms) are tracked
+    simultaneously alongside conflicting clauses, and `core.minimize=True` isolates strictly a
+    minimal unsatisfiable subset of `ClauseRef` citations.
+    """
+    lease_duration, monthly_rent, _, _ = _extract_base_terms(ir)
+    s = z3.Solver()
+    s.set(unsat_core=True)
+    s.set("core.minimize", True)
+
+    exit_month = z3.Int("exit_month")
+    can_terminate = z3.Bool("can_terminate")
+    notice_days = z3.Int("notice_days")
+    refund_ratio = z3.Real("refund_ratio")
+    rent_inc = z3.Real("rent_increase_percent")
+    late_fee_30d = z3.Real("late_fee_30d")
+
+    s.add(exit_month == int(exit_month_val))
+    s.add(notice_days >= 0)
+    s.add(refund_ratio >= _to_real(0.0), refund_ratio <= _to_real(1.0))
+
+    label_to_ref: Dict[str, ClauseRef] = {}
+    track_idx = 0
+
+    def track(expr: z3.ExprRef, ref: ClauseRef, tag: str) -> None:
+        nonlocal track_idx
+        track_idx += 1
+        lbl = f"{ref.clause_id} [{tag}_{track_idx}]"
+        label_to_ref[lbl] = ref
+        s.assert_and_track(expr, lbl)
+
+    for rule in ir.exit_rules:
+        r_start, r_end = _rule_month_window(rule, lease_duration)
+        in_win = z3.And(exit_month >= r_start, exit_month < r_end)
+        if rule.allow_termination is True:
+            track(z3.Implies(in_win, can_terminate == True), rule.ref, "allow_exit")  # noqa: E712
+        elif rule.allow_termination is False:
+            track(z3.Implies(in_win, can_terminate == False), rule.ref, "lock_in")  # noqa: E712
+
+        if rule.deposit_refundable_if_conditions_met is True:
+            track(z3.Implies(in_win, refund_ratio == _to_real(1.0)), rule.ref, "refund")
+
+        if rule.forfeit_deposit_ratio is not None and rule.forfeit_deposit_ratio > 0:
+            forfeit_ratio = min(1.0, max(0.0, float(rule.forfeit_deposit_ratio)))
+            track(
+                z3.Implies(in_win, refund_ratio == _to_real(1.0 - forfeit_ratio)),
+                rule.ref,
+                "forfeit",
+            )
+
+        if rule.required_notice_days is not None:
+            req_d = int(rule.required_notice_days)
+            if rule.allow_termination is True:
+                track(z3.Implies(in_win, notice_days == req_d), rule.ref, f"notice_{req_d}d")
+            else:
+                track(z3.Implies(in_win, notice_days >= req_d), rule.ref, f"min_notice_{req_d}d")
+
+    for ren in ir.renewal_rules:
+        if ren.rent_increase_percent is not None:
+            track(rent_inc == _to_real(float(ren.rent_increase_percent)), ren.ref, "rent_inc")
+        if ren.max_legal_or_agreed_increase_percent is not None:
+            track(
+                rent_inc <= _to_real(float(ren.max_legal_or_agreed_increase_percent)),
+                ren.ref,
+                "rent_cap",
+            )
+
+    for lp in ir.late_payment_rules:
+        rate = _daily_late_rate(lp, monthly_rent)
+        grace = max(0, int(lp.grace_period_days or 0))
+        chargeable = max(0, DEFAULT_LATE_WINDOW_DAYS - grace)
+        if rate is not None and rate > 0 and chargeable > 0:
+            projected = rate * chargeable
+            if lp.max_late_fee_cap is not None:
+                projected = min(projected, max(0.0, float(lp.max_late_fee_cap)))
+            track(late_fee_30d == _to_real(projected), lp.ref, "late_fee")
+        elif lp.max_late_fee_cap is not None:
+            track(
+                late_fee_30d <= _to_real(max(0.0, float(lp.max_late_fee_cap))),
+                lp.ref,
+                "late_cap",
+            )
+
+    if s.check() != z3.unsat:
+        return False, [], []
+
+    core_labels = [str(c) for c in s.unsat_core()]
+    involved = _dedup_clauses([label_to_ref[lbl] for lbl in core_labels if lbl in label_to_ref])
+    return True, core_labels, involved

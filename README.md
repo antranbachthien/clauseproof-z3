@@ -7,7 +7,7 @@
 
 **Neuro-Symbolic Residential Tenancy Verifier — Local PII Masking, Formal Z3 UNSAT Proofs, and 0-Token What-If Simulation**
 
-ClauseProof is a Neuro-Symbolic AI agent built for the **Hong Kong AI Agents Challenge (Open Track — Student Group)** that audits multi-page English residential tenancy agreements by strictly separating **natural-language formalization (Gemini)** from **deterministic mathematical & logical verification (Microsoft Z3 SMT Solver `v5.5.0`)**. Instead of asking a probabilistic LLM to guess piecewise financial arithmetic or ingest raw Hong Kong Identity Cards (HKIDs) and bank accounts, ClauseProof masks structured personal identifiers locally before any cloud call, extracts a strict citation-backed Intermediate Representation (`TenancyContractIR`), proves cross-page contradictions with machine-checked Z3 `UNSAT` cores, computes exact worst-case exposure via isolated `z3.Optimize()` contexts, and powers an instant `<1 ms`, `0-token` What-If simulator and locally rehydrated redline email drafter.
+ClauseProof is a Neuro-Symbolic AI agent built for the **Hong Kong AI Agents Challenge (Open Track — Student Group)** built around one clear division of labor: **LLM reads, deterministic code calculates, Z3 produces traceable proofs.** Auditing multi-page English residential tenancy agreements, ClauseProof masks structured personal identifiers locally before any cloud call, extracts a strict citation-backed Intermediate Representation (`TenancyContractIR`), computes all piecewise arithmetic deterministically (`0` marginal tokens), proves multi-clause contradictions with machine-checked Z3 `UNSAT` cores (`core.minimize=True`), and powers an instant `<1 ms`, `0-token` What-If simulator and locally rehydrated redline email drafter.
 
 ---
 
@@ -39,46 +39,59 @@ flowchart LR
 
 - **Local PII Shield (`src/pii_shield.py`):** Indexes pages (`[PAGE N]`) via PyMuPDF and deterministically masks 6 structured categories (`PERSON`, `ID_NUMBER`, `PHONE`, `EMAIL`, `BANK_ACCOUNT`, `ADDRESS`) while allowlisting currency figures (`HKD`), percentages (`%`), durations, and clause citations. Caught **`100/100`** structured entities in the synthetic benchmark and **`2/2`** HKIDs on the official HKSAR RVD sample; honest real-PDF auditing also surfaced multi-line PDF table cells missed by regex (`3/8` caught on RVD 12p), motivating Phase-2 local NER (`Microsoft Presidio / spaCy`).
 - **Typed Formalization & Completeness Guard (`src/formalizer.py`, `src/llm_client.py`):** Enforces a type-checked `PIIResult` boundary so raw text cannot reach Gemini. Built-in demo samples use SHA-256-verified bundled IR snapshots in `data/samples/cached_ir/` (`0` quota), while custom uploads and `Re-run Z3 Audit` run live across a 4-model Gemini failover chain (`gemini-3.5-flash-lite` → `gemini-3.1-flash-lite` → `gemini-3.8-flash` → `gemini-4-hydrogen`) on transient `503`/`504`/`429` errors, backed by Pydantic v2 validation retries and `check_ir_completeness()` (`IRCompletenessError`) when stated rent or deposit figures are silently omitted.
-- **Deterministic Z3 SMT Verification (`src/z3_engine.py`):** Compiles extracted JSON directly into Microsoft Z3 (`z3-solver v5.5.0`) — **never asking the LLM to generate or execute Z3/Python code** — proving 5 formal `UNSAT` contradiction classes (`LOCK_IN_VS_BREAK_CLAUSE`, `DEPOSIT_REFUND_VS_FORFEITURE`, `NOTICE_PERIOD_CONFLICT`, `RENT_ESCALATION_CAP_VIOLATION`, `LATE_FEE_CAP_VIOLATION`), crash-safe `z3.Optimize()` worst-case exposure, and `<1 ms` local What-If queries (`POST /api/simulate`).
+- **Deterministic Z3 SMT Verification (`src/z3_engine.py`):** Compiles extracted JSON directly into Microsoft Z3 (`z3-solver v5.5.0`) — **never asking the LLM to generate or execute Z3/Python code** — proving 5 formal `UNSAT` contradiction classes (`LOCK_IN_VS_BREAK_CLAUSE`, `DEPOSIT_REFUND_VS_FORFEITURE`, `NOTICE_PERIOD_CONFLICT`, `RENT_ESCALATION_CAP_VIOLATION`, `LATE_FEE_CAP_VIOLATION`), extracting minimal unsatisfiable clause subsets across 3–5 interacting clauses (`extract_minimal_unsat_core()` with `core.minimize=True`), computing crash-safe `z3.Optimize()` worst-case exposure, and running `<1 ms` local What-If queries (`POST /api/simulate`).
 - **Citation-Backed UI & Browser Rehydration (`api.py`, `frontend/`, `src/explainer.py`):** Split-View React + TypeScript + Recharts workspace with click-to-scroll clause highlighting, `PII Masked ↔ Original` local toggle, browser-memory-only PII rehydration, and dual HTTP 400 raw-PII blocking gates on optional cloud email polishing (`POST /api/redline/polish`).
 
 ---
 
 ## Empirical Validation (Dual-Model Benchmark & Real Public HK PDFs)
 
-### 1. Controlled 10-Lease Suite (30 What-If Queries, `temperature=0.0`)
+### 1. Controlled 10-Lease Author-Constructed Synthetic Suite (30 What-If Queries, `temperature=0.0`)
 
-We evaluate head-to-head against a Pure LLM baseline on 10 multi-page English tenancy contracts (4 conflict, 3 trap, 3 clean; 30 What-If queries). Both favorable and adverse metrics, as well as both initial one-time audit latency and post-extraction What-If latency, are reported separately for apples-to-apples transparency:
+We evaluate head-to-head against a Pure LLM baseline on an **author-constructed synthetic benchmark of 10 multi-page English tenancy contracts** (4 conflict, 3 trap, 3 clean; 30 What-If queries). Alongside **Run v1** (`gemini-4-hydrogen` pre-guard) and **Run v2** (`gemini-3.5-flash-lite` post-guard), we also executed a **fair same-model Post-Guard ablation (`Run v3`, `gemini-4-hydrogen` with `check_ir_completeness()`)** to eliminate model-vs-guard confounding:
 
-| Metric | Pure LLM v1 (`gemini-4-hydrogen`) | ClauseProof v1 (`gemini-4`, Pre-Guard) | Pure LLM v2 (`3.5-flash-lite`) | ClauseProof v2 (`3.5-flash-lite`, Guard) |
-| :--- | :---: | :---: | :---: | :---: |
-| **Status Accuracy** | **100.0% (10/10)** | 90.0% (9/10) | 100.0% (10/10) | **100.0% (10/10)** |
-| **Conflict Precision / Recall / F1** | **100 / 100 / 100%** | 100 / 81.8 / 90.0% | 100 / 100 / 100% | **100 / 100 / 100%** |
-| **Clean-Lease False Positive Rate** | 0.0% (0/3) | 0.0% (0/3) | 0.0% (0/3) | 0.0% (0/3) |
-| **Worst-Case Exposure Exact (±HKD 1)** | 60.0% (6/10) | **90.0% (9/10)** | 10.0% (1/10) | **100.0% (10/10)** |
-| **What-If Math Exact (30 Queries)** | 80.0% (24/30) | **93.3% (28/30)** | 43.3% (13/30) | **100.0% (30/30)** |
-| **What-If Legal Termination (30 Queries)** | **100.0% (30/30)** | 96.7% (29/30) | 96.7% (29/30) | **100.0% (30/30)** |
-| **Marginal What-If Tokens (30 Queries)** | 15,108 tok | **0 tok** | 13,491 tok | **0 tok** |
-| **Upfront Avg Tokens / Break-Even** | 1,989.9 tok | 3,614.0 tok (~3.2 Q) | 1,611.2 tok | 2,401.1 tok (~1.8 Q) |
-| **Benchmark PII Sent to Cloud** | 100 / 100 | **0 / 100** | 100 / 100 | **0 / 100** |
-| **Initial 1-Time Audit Latency (LLM + Z3)** | 14.94 s | **12.02 s** (11.76s + 0.27s) | 18.76 s\* | 26.74 s\* (incl. 503 retries) |
-| **Post-Extract What-If Latency (3 Queries)** | 9,759.0 ms | **0.157 ms** | 13,734.4 ms | **0.969 ms** |
+| Metric | Pure LLM (`gemini-4`) | ClauseProof v1 (`gemini-4`, Pre-Guard) | ClauseProof v3 (`gemini-4`, Post-Guard) | Pure LLM v2 (`3.5-flash-lite`) | ClauseProof v2 (`3.5-flash-lite`, Guard) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Status Accuracy** | **100.0% (10/10)** | 90.0% (9/10) | **100.0% (10/10)** | **100.0% (10/10)** | **100.0% (10/10)** |
+| **Conflict Precision / Recall / F1** | **100 / 100 / 100%** | 100 / 81.8 / 90.0% | **100 / 100 / 100%** | 100 / 100 / 100% | **100 / 100 / 100%** |
+| **Clean-Lease False Positive Rate** | 0.0% (0/3) | 0.0% (0/3) | **0.0% (0/3)** | 0.0% (0/3) | 0.0% (0/3) |
+| **Worst-Case Exposure Exact (±HKD 1)** | 60.0% (6/10) | 90.0% (9/10) | **100.0% (10/10)** | 10.0% (1/10) | **100.0% (10/10)** |
+| **What-If Math Exact (30 Queries)** | 80.0% (24/30) | 93.3% (28/30) | **100.0% (30/30)** | 43.3% (13/30) | **100.0% (30/30)** |
+| **What-If Legal Termination (30 Queries)** | **100.0% (30/30)** | 96.7% (29/30) | **100.0% (30/30)** | 96.7% (29/30) | **100.0% (30/30)** |
+| **Marginal What-If Tokens (30 Queries)** | 15,108 tok | **0 tok** | **0 tok** | 13,491 tok | **0 tok** |
+| **Upfront Avg Tokens / Break-Even** | 1,989.9 tok | 3,614.0 tok (~3.2 Q) | 4,344.2 tok (~3.9 Q) | 1,611.2 tok | 2,401.1 tok (~1.8 Q) |
+| **API Cost per Audit (`flash-lite` USD/HKD)** | — | — | — | `$0.001` base (+linear) | **`HKD 0.022`** (`$0.0028`) |
+| **Benchmark PII Sent to Cloud** | 100 / 100 | **0 / 100** | **0 / 100** | 100 / 100 | **0 / 100** |
+| **Initial 1-Time Audit Latency (LLM + Z3)** | 14.94 s | **12.02 s** (11.76s + 0.27s) | 23.02 s (22.29s + 0.73s) | 18.76 s\* | 26.74 s\* (incl. 503 retries) |
+| **Post-Extract What-If Latency (3 Queries)** | 9,759.0 ms | **0.157 ms** | **0.380 ms** | 13,734.4 ms | **0.969 ms** |
 
-*\*Run v2 (`2026-12-15 UTC`) latency includes live Gemini API `503` backoff retries. Run v1 (`2026-12-13 UTC`) logs are preserved verbatim in [`eval/results/benchmark_summary.md`](eval/results/benchmark_summary.md) and [`eval/results/benchmark_results.json`](eval/results/benchmark_results.json).*
+*\*Run v2 (`2026-12-15 UTC`) latency includes live `503` backoff retries. Raw JSON/Markdown logs: Run v1 [`benchmark_results.json`](eval/results/benchmark_results.json), Run v3 same-model Post-Guard [`benchmark_v3_gemini4_postguard.json`](eval/results/benchmark_v3_gemini4_postguard.json) & [`benchmark_v3_gemini4_postguard_summary.md`](eval/results/benchmark_v3_gemini4_postguard_summary.md). Paid-tier cost on `gemini-3.5-flash-lite` (`$0.30/1M` in, `$2.50/1M` out @ `7.80 HKD/USD`) = **`HKD 0.022/audit`** (`HKD 0.014` on `3.1-flash-lite`, **`HKD 0.00`** marginal What-If).*
 
-#### Honest Error Analysis & Non-Confounding Note
-- **Model-Size Decoupling:** Moving from `gemini-4-hydrogen` to lightweight failover model `gemini-3.5-flash-lite` caused Pure LLM worst-case exposure exactness to drop from `60.0%` to **`10.0% (1/10)`**, whereas delegating arithmetic to Z3 preserved exactness (`90.0%` v1, **`100.0%`** v2).
-- **Pre-Guard v1 Root Cause & Deterministic Causal Proof:** ClauseProof's sole v1 miss (`C02_conflict_rent_cap_and_late_cap`) came from Layer 2 emitting a `47`-token empty IR (`0` rules), causing all v1 status (`90%`), recall (`81.8%`), and legal What-If (`96.7%`) misses. Because Run v1 (`gemini-4-hydrogen`, pre-guard) and Run v2 (`3.5-flash-lite`, post-guard) vary both model and guard, we proved guard causality deterministically by replaying `C02`'s exact empty IR through `check_ir_completeness()` — which raises `IRCompletenessError` on missing `monthly_rent` & `security_deposit` and triggers automatic retry (covered by `tests/test_phase2_pipeline.py::test_formalizer_self_correction_retry_and_guards`).
+#### Same-Model Ablation & Honest Error Analysis
+- **Model-Size Decoupling:** Moving from `gemini-4-hydrogen` to lightweight failover model `gemini-3.5-flash-lite` caused Pure LLM worst-case exposure exactness to drop from `60.0%` to **`10.0% (1/10)`**, whereas delegating calculation to deterministic code preserved exactness (**`100.0%`** Post-Guard on both `gemini-4` v3 and `flash-lite` v2).
+- **Same-Model Guard Proof (Confounding Removed):** ClauseProof's sole v1 miss (`C02_conflict_rent_cap_and_late_cap`) came from Layer 2 emitting a `47`-token empty IR (`0` rules). Re-running the **exact same `gemini-4-hydrogen` model** with `check_ir_completeness()` enabled (`Run v3`, frozen commit `300bda4`) recovered `C02` to `HKD 9,800` and lifted `gemini-4` scores to **`100.0% (10/10)`** Status, **`100%`** Conflict F1, **`100%`** Exposure Exact, and **`100% (30/30)`** What-If Math.
 
-### 2. Out-of-Distribution (OOD) Validation on Real Public Hong Kong PDFs
+### 2. Targeted HK Public-Document Validation (RVD + Team-Filled / Rider-Injected CLIC)
 
-Tested end-to-end on 3 real public Hong Kong tenancy documents outside our synthetic benchmark (`gemini-3.5-flash-lite`, `2026-12-15 UTC`):
+Evaluated on 3 targeted Hong Kong public tenancy documents (`gemini-3.5-flash-lite`, `2026-12-15 UTC`; note that **OOD-2 uses a team-filled template** and **OOD-3 injects a synthetic Page-9 rider**, while the 10-lease benchmark above is author-built synthetic):
 
-| Audit ID | Public Hong Kong Source Document | Verdict & Z3 Solve Time | Honest PII Audit (v1 Regex) |
+| Audit ID | Document Construction & Source | Verdict & Z3 Solve Time | Honest PII Audit (v1 Regex) |
 | :--- | :--- | :--- | :--- |
-| **OOD-1** | **HKSAR Housing Bureau / RVD** Official Part IVA Regulated Tenancy Sample (`rvd.gov.hk`, 12 pages, verbatim untouched) | **`VERIFIED_CLEAN`** (`71.0 ms` Z3, `0` false positives; extracted `HKD 5,000/mo`, `24m`, `1m` dep) | **`3/8`** caught (`2/2` HKIDs & flat address); 5 names/phones split across multi-line PDF table rows missed → Phase-2 local Presidio NER |
-| **OOD-2** | **HKU Faculty of Law CLIC** Official DIY Residential Tenancy Template (`clic.org.hk`, 9 pages, filled fair 24m terms) | **`VERIFIED_CLEAN`** (`164.8 ms` Z3, `0` false positives; extracted `HKD 18,500/mo`, `24m`, `2m` dep) | **`5/5`** masked cleanly (names, HKIDs, address) |
-| **OOD-3** | **HKU Faculty of Law CLIC** Template (9 pages) + 1 Conflicting Page-9 Landlord Rider | **`CRITICAL_CONFLICT`** (`123.5 ms` Z3; `3/3` UNSAT proofs: Lock-In, Deposit, Notice; exact **`HKD 55,500.00`** exposure) | **`5/5`** masked cleanly |
+| **OOD-1** | **HKSAR Housing Bureau / RVD** Official Part IVA Regulated Tenancy Sample (`rvd.gov.hk`, 12p, **unedited untouched**) | **`VERIFIED_CLEAN`** (`71.0 ms` Z3, `0` false positives; extracted `HKD 5,000/mo`, `24m`, `1m` dep) | **`3/8`** caught (`2/2` HKIDs & flat address); 5 names/phones split across multi-line PDF table rows missed → Phase-2 local Presidio NER |
+| **OOD-2** | **HKU Faculty of Law CLIC** Official DIY Template (`clic.org.hk`, 9p, **filled by team with fair 24m terms**) | **`VERIFIED_CLEAN`** (`164.8 ms` Z3, `0` false positives; extracted `HKD 18,500/mo`, `24m`, `2m` dep) | **`5/5`** masked cleanly (names, HKIDs, address) |
+| **OOD-3** | **HKU Faculty of Law CLIC** Template (9p) + **1 author-injected Conflicting Page-9 Rider** | **`CRITICAL_CONFLICT`** (`123.5 ms` Z3; `3/3` UNSAT proofs: Lock-In, Deposit, Notice; exact **`HKD 55,500.00`** exposure) | **`5/5`** masked cleanly |
+
+### 3. Independent Unedited Public Real-World Lease Evaluation (`N = 17` PDFs, Frozen Commit `300bda4`)
+
+To test real-world generalization without any author edits or injected clauses, we collected **17 unedited English residential tenancy PDFs** published by governments, universities, and real estate boards across Hong Kong (`3`: RVD filled, RVD blank, HKU CLIC blank), Canada (`3`: BC RTB-1, Manitoba Form 1 & 1.1), New Zealand (`1`), Australia (`1`: QLD Form 18a), the UK (`6`: Univ. of Bristol, Collegiate AC, Austerberry AST, Toolkit AST, GOV.UK Model AST), and the US (`4`: UC Davis, LEAP Legal Aid, Puget Sound, REBNY NYC). Ground-truth labels were **pre-registered prior to inference** in [`eval/public_independent_ground_truth.json`](eval/public_independent_ground_truth.json), and full raw outputs are preserved in [`eval/results/public_independent_eval.json`](eval/results/public_independent_eval.json) and [`eval/results/public_independent_eval_summary.md`](eval/results/public_independent_eval_summary.md):
+
+| Metric (17 Unedited Public PDFs) | Measured Result | Honest Root-Cause Breakdown |
+| :--- | :---: | :--- |
+| **Zero-False-Conflict Rate** | **`15 / 17` (88.2%)** | 2 false `CRITICAL_CONFLICT` alarms occurred strictly on **unfilled blank HK forms** (`PUB-02` RVD blank, `PUB-03` HKU CLIC blank) containing mutually exclusive `"* delete whichever is not applicable"` placeholders. |
+| **Commercial Fee/Trap Detection (`expected=TRAP`)** | **`3 / 3` (100%)** | Caught uncapped base-rate overdue interest (`PUB-15`, `PUB-16`) and non-refundable fee forfeiture (`PUB-13`). |
+| **Overall Exact Status Match** | **`5 / 17` (29.4%)** | **`6/17`** blank `$___` templates triggered `IRCompletenessError` when fixed statutory NSF/late-fee examples (e.g., `$25`, `$100`) matched `_CURRENCY_AMOUNT_RE` while rent remained `$___` blank; **`4/17`** (`PUB-01`, `PUB-11`, `PUB-12`, `PUB-17`) flagged conservative ambiguous/`FINANCIAL_TRAP_WARNING` cautions on statutory terms; **`2/14`** clean statutory forms (`PUB-04` BC, `PUB-06` QLD) matched `VERIFIED_CLEAN` end-to-end. |
+
+*Reporting these real-world template failures honestly (instead of filtering or hiding failing public forms) directly defines our Round 2 engineering fix: make `check_ir_completeness()` blank-placeholder-aware (`$___` / `HK$____`) and prompt Layer 2 to ignore mutually exclusive optional template checkboxes.*
 
 ---
 
@@ -99,7 +112,7 @@ npm install
 npm run build
 Set-Location ..
 
-# Run all 51 automated tests
+# Run all 53 automated tests
 .venv\Scripts\python.exe -m pytest -v
 
 # Start unified FastAPI + React SPA server on http://127.0.0.1:7860
@@ -160,15 +173,15 @@ ClauseProof separates shared infrastructure from vertical-specific verification 
 Per the **Hong Kong AI Agents Challenge Participant Handbook** disclosure guidelines, we proactively document all models, APIs, code, datasets, and external tools used in ClauseProof:
 
 - **Models & External APIs:**
-  - **Google Gemini API (`google-genai` SDK):** `gemini-3.5-flash-lite` (live runtime primary) with automatic 4-model failover across `gemini-3.1-flash-lite`, `gemini-3.8-flash`, and `gemini-4-hydrogen` (`temperature=0.0`, native Structured Outputs); `gemini-4-hydrogen` (Run v1) and `gemini-3.5-flash-lite` (Run v2) in the controlled evaluation suite.
-- **Code, Open-Source Libraries & External Tools:**
+  - **Google Gemini API (`google-genai` SDK):** `gemini-3.5-flash-lite` (live runtime primary) with automatic 4-model failover across `gemini-3.1-flash-lite`, `gemini-3.8-flash`, and `gemini-4-hydrogen` (`temperature=0.0`, native Structured Outputs); `gemini-4-hydrogen` (Run v1 pre-guard & Run v3 post-guard) and `gemini-3.5-flash-lite` (Run v2) in the controlled evaluation suite.
+- **Pre-Existing Open-Source Code, Libraries & External Tools:**
   - **Core Verification & Backend:** `z3-solver v5.5.0` (Microsoft Research, MIT), `PyMuPDF` (`pymupdf`), `Pydantic v2`, `FastAPI`, `Uvicorn`, `python-dotenv`, `pytest`.
   - **Frontend & Infrastructure:** `React`, `TypeScript`, `Tailwind CSS`, `Recharts`, `Lucide React`, `Docker`, and `Render` Free Tier (web hosting).
 - **Data Sources & Privacy Hygiene:**
-  - **Synthetic Competition Samples & Benchmark (`data/samples/`, `eval/benchmark_dataset.py`):** 3 built-in Hong Kong tenancy samples (plus SHA-256-verified pre-extracted IR snapshots in `data/samples/cached_ir/` for quota-free sample testing) and 10 synthetic benchmark leases (`30` What-If queries). All names, HKIDs, phones, emails, bank accounts, and street addresses in synthetic leases are 100% fabricated.
-  - **Public Out-of-Distribution Reference PDFs:** Official HKSAR Rating and Valuation Department (RVD) Part IVA Regulated Tenancy Sample (`rvd.gov.hk`, evaluated verbatim untouched) and HKU Faculty of Law CLIC DIY Residential Tenancy Template (`clic.org.hk`), used strictly for OOD verification.
-- **Originality, Author Attribution & AI-Assisted Development:**
-  - **Newly Built for Competition:** All system architecture, neuro-symbolic air-gap guardrails (`PROJECT_SPEC.md`, `project_context_technical_spec.md`), the 4-layer verification engine (`src/`), FastAPI service (`api.py`), Split-View React workspace (`frontend/`), controlled evaluation harness (`eval/`), and automated `pytest` suite (`tests/`) were designed and built from scratch for the **Hong Kong AI Agents Challenge (Round 1 — Open Track, Student Group)** by **Tran Bach Thien An** (**Team Vietdracode**, Solo Student Member, University of Economics and Law — VNU-HCM).
+  - **Author-Constructed Synthetic Samples & Benchmark (`data/samples/`, `eval/benchmark_dataset.py`):** 3 built-in Hong Kong tenancy samples (plus SHA-256-verified pre-extracted IR snapshots in `data/samples/cached_ir/` for quota-free sample testing) and 10 synthetic benchmark leases (`30` What-If queries). All names, HKIDs, phones, emails, bank accounts, and street addresses in synthetic leases are 100% fabricated.
+  - **Public Out-of-Distribution & Independent Unedited PDFs:** 3 targeted HK documents (untouched RVD Part IVA sample, team-filled HKU CLIC template, CLIC + injected Page-9 rider) plus **17 unedited public government/university/commercial residential lease PDFs** (`eval/results/public_independent_eval.json`) evaluated without modification.
+- **New Competition Outputs, Author Attribution & AI-Assisted Development:**
+  - **Newly Built for Competition:** All system architecture, neuro-symbolic air-gap guardrails (`PROJECT_SPEC.md`, `project_context_technical_spec.md`), the 4-layer verification engine (`src/`), FastAPI service (`api.py`), Split-View React workspace (`frontend/`), evaluation harnesses (`eval/`), and **53 automated `pytest` tests** (`tests/`) were designed and built from scratch for the **Hong Kong AI Agents Challenge (Round 1 — Open Track, Student Group)** by **Tran Bach Thien An** (**Team Vietdracode**, Solo Student Member, University of Economics and Law — VNU-HCM).
   - **AI-Assisted Workflow:** Implementation, code refactoring, and documentation were **AI-assisted** using **Google Antigravity** coding agents operating strictly under the author's architectural specifications, privacy boundaries, and test verification gates.
 
 ---

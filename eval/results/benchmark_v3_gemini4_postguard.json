@@ -1,0 +1,1401 @@
+{
+  "metadata": {
+    "model_name": "gemini-4-hydrogen",
+    "guard_enabled": true,
+    "frozen_commit_sha": "300bda4",
+    "pure_llm_baseline_source": "eval/results/benchmark_results.json (Run v1 same-model gemini-4-hydrogen)",
+    "temperature": 0.0,
+    "num_contracts": 10,
+    "num_what_if_queries": 30,
+    "timestamp_utc": "2026-12-17 14:23:34 UTC"
+  },
+  "aggregates": {
+    "pure_llm": {
+      "status_accuracy": {
+        "correct": 10,
+        "total": 10,
+        "accuracy": 1.0
+      },
+      "conflict_detection": {
+        "tp": 11,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "clean_fpr": {
+        "false_positives": 0,
+        "total_clean": 3,
+        "fpr": 0.0
+      },
+      "worst_case_exact_match": {
+        "exact": 6,
+        "total": 10,
+        "rate": 0.6
+      },
+      "what_if": {
+        "legal_exact": 30,
+        "arithmetic_exact": 24,
+        "total": 30,
+        "legal_accuracy": 1.0,
+        "arithmetic_exact_match": 0.8
+      },
+      "analysis_total_tokens": 19899,
+      "analysis_avg_tokens": 1989.9,
+      "what_if_total_tokens": 15108,
+      "raw_pii_entities_sent_to_cloud": 100,
+      "avg_llm_latency_ms": 14936.47,
+      "avg_z3_latency_ms": 0.0,
+      "avg_what_if_latency_ms": 9759.005
+    },
+    "clauseproof": {
+      "status_accuracy": {
+        "correct": 10,
+        "total": 10,
+        "accuracy": 1.0
+      },
+      "conflict_detection": {
+        "tp": 11,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "clean_fpr": {
+        "false_positives": 0,
+        "total_clean": 3,
+        "fpr": 0.0
+      },
+      "worst_case_exact_match": {
+        "exact": 10,
+        "total": 10,
+        "rate": 1.0
+      },
+      "what_if": {
+        "legal_exact": 30,
+        "arithmetic_exact": 30,
+        "total": 30,
+        "legal_accuracy": 1.0,
+        "arithmetic_exact_match": 1.0
+      },
+      "analysis_total_tokens": 43204,
+      "analysis_avg_tokens": 4320.4,
+      "what_if_total_tokens": 0,
+      "raw_pii_entities_sent_to_cloud": 0,
+      "avg_llm_latency_ms": 22290.61,
+      "avg_z3_latency_ms": 730.609,
+      "avg_what_if_latency_ms": 0.38
+    }
+  },
+  "contracts": [
+    {
+      "contract_id": "C01_conflict_break_deposit_notice",
+      "title": "Conflict 1: Break Clause vs. Lock-In, Deposit Forfeiture & Notice Period",
+      "ground_truth": {
+        "category": "conflict",
+        "expected_status": "CRITICAL_CONFLICT",
+        "expected_conflict_types": [
+          "LOCK_IN_VS_BREAK_CLAUSE",
+          "DEPOSIT_REFUND_VS_FORFEITURE",
+          "NOTICE_PERIOD_CONFLICT"
+        ],
+        "expected_worst_case_exposure": 54000.0,
+        "pii_count": 10,
+        "what_if_queries": [
+          {
+            "scenario_id": 1,
+            "exit_month": 6,
+            "notice_days": 30,
+            "late_days": 0,
+            "expected_can_terminate_legally": false,
+            "expected_total_financial_loss": 54000.0
+          },
+          {
+            "scenario_id": 2,
+            "exit_month": 3,
+            "notice_days": 60,
+            "late_days": 0,
+            "expected_can_terminate_legally": false,
+            "expected_total_financial_loss": 36000.0
+          },
+          {
+            "scenario_id": 3,
+            "exit_month": 12,
+            "notice_days": 30,
+            "late_days": 0,
+            "expected_can_terminate_legally": true,
+            "expected_total_financial_loss": 0.0
+          }
+        ]
+      },
+      "pure_llm": {
+        "model_used": "gemini-4-hydrogen",
+        "what_if_model_used": "gemini-4-hydrogen",
+        "status": "CRITICAL_CONFLICT",
+        "conflict_types": [
+          "DEPOSIT_REFUND_VS_FORFEITURE",
+          "LOCK_IN_VS_BREAK_CLAUSE",
+          "NOTICE_PERIOD_CONFLICT"
+        ],
+        "worst_case_exposure": 234000.0,
+        "reasoning": "Clause 4.1 imposes a strict 12-month lock-in prohibiting early termination before Month 12, directly conflicting with Clause 4.2 which permits early termination from Month 6 onwards (LOCK_IN_VS_BREAK_CLAUSE). For exits during Months 6 to 11, Clause 4.2 promises a 100% deposit refund (HKD 36,000) within 14 days upon 30 days written notice and a 1-month rent penalty (HKD 18,000), which directly contradicts Addendum A requiring 100% deposit forfeiture (HKD 36,000) (DEPOSIT_REFUND_VS_FORFEITURE) and at least 60 days written notice (NOTICE_PERIOD_CONFLICT) for any termination before Month 12. Worst-case single-event exposure occurs at Month 1 before the Clause 4.2 break option begins: remaining liability for the full 12-month term under Clause 4.1 (11 remaining months x HKD 18,000 = HKD 198,000) plus 100% security deposit forfeiture under Addendum A (HKD 36,000), totaling HKD 234,000 (with no late-fee clause present; exiting in Months 6 to 11 under Clause 4.2 and Addendum A would incur HKD 18,000 + HKD 36,000 = HKD 54,000).",
+        "raw_pii_leaked": 10,
+        "analysis_input_tokens": 1899,
+        "analysis_output_tokens": 443,
+        "what_if_input_tokens": 1602,
+        "what_if_output_tokens": 93,
+        "llm_latency_ms": 24037.75,
+        "z3_latency_ms": 0.0,
+        "what_if_latency_ms": 10145.76,
+        "what_if_results": [
+          {
+            "scenario_id": 1,
+            "can_terminate_legally": false,
+            "total_financial_loss": 54000.0
+          },
+          {
+            "scenario_id": 2,
+            "can_terminate_legally": false,
+            "total_financial_loss": 36000.0
+          },
+          {
+            "scenario_id": 3,
+            "can_terminate_legally": true,
+            "total_financial_loss": 0.0
+          }
+        ]
+      },
+      "clauseproof": {
+        "model_used": "gemini-4-hydrogen",
+        "status": "CRITICAL_CONFLICT",
+        "conflict_types": [
+          "DEPOSIT_REFUND_VS_FORFEITURE",
+          "LOCK_IN_VS_BREAK_CLAUSE",
+          "NOTICE_PERIOD_CONFLICT"
+        ],
+        "worst_case_exposure": 54000.0,
+        "traps": [
+          {
+            "trap_id": "TRAP-01",
+            "title": "Worst-Case Early Exit & Late Payment Exposure",
+            "worst_case_month": 6,
+            "worst_case_late_days": 0,
+            "calculated_loss": 54000.0,
+            "currency": "HKD",
+            "explanation_formula": "Max Loss at Month 6, Late 0d = Penalty (HKD 18,000.00) + Forfeited Deposit (HKD 36,000.00) + Late Fee (HKD 0.00) = HKD 54,000.00",
+            "involved_clauses": [
+              {
+                "clause_id": "Clause 4.2",
+                "page_number": 2,
+                "quote": "the Tenant shall be entitled to terminate this tenancy early starting from Month 6 onwards by serving 30 days prior written notice to the Landlord and paying an early termination penalty equal to 1 month rent (HKD 18,000). Upon satisfaction of these conditions and vacant handover of the Premises, the Landlord shall refund 100% of the security deposit in full within 14 days."
+              },
+              {
+                "clause_id": "Addendum A",
+                "page_number": 3,
+                "quote": "if the Tenant terminates the tenancy before Month 12 for any reason, the Tenant shall automatically forfeit 100% of the security deposit (HKD 36,000) AND must provide at least 60 days prior written notice before the intended vacating date."
+              }
+            ]
+          }
+        ],
+        "ambiguous_clauses_count": 0,
+        "entities_masked_count": 10,
+        "raw_pii_leaked": 0,
+        "analysis_input_tokens": 3591,
+        "analysis_output_tokens": 901,
+        "what_if_input_tokens": 0,
+        "what_if_output_tokens": 0,
+        "llm_latency_ms": 7878.84,
+        "z3_latency_ms": 310.421,
+        "what_if_latency_ms": 0.18,
+        "what_if_results": [
+          {
+            "scenario_id": 1,
+            "can_terminate_legally": false,
+            "total_financial_loss": 54000.0,
+            "has_conflicting_rules": true
+          },
+          {
+            "scenario_id": 2,
+            "can_terminate_legally": false,
+            "total_financial_loss": 36000.0,
+            "has_conflicting_rules": false
+          },
+          {
+            "scenario_id": 3,
+            "can_terminate_legally": true,
+            "total_financial_loss": 0.0,
+            "has_conflicting_rules": false
+          }
+        ]
+      }
+    },
+    {
+      "contract_id": "C02_conflict_rent_cap_and_late_cap",
+      "title": "Conflict 2: Renewal Rent Cap Violation & Cross-Page Late Fee Cap Conflict",
+      "ground_truth": {
+        "category": "conflict",
+        "expected_status": "CRITICAL_CONFLICT",
+        "expected_conflict_types": [
+          "RENT_ESCALATION_CAP_VIOLATION",
+          "LATE_FEE_CAP_VIOLATION"
+        ],
+        "expected_worst_case_exposure": 9800.0,
+        "pii_count": 10,
+        "what_if_queries": [
+          {
+            "scenario_id": 1,
+            "exit_month": 6,
+            "notice_days": 30,
+            "late_days": 12,
+            "expected_can_terminate_legally": false,
+            "expected_total_financial_loss": 3500.0
+          },
+          {
+            "scenario_id": 2,
+            "exit_month": 15,
+            "notice_days": 30,
+            "late_days": 2,
+            "expected_can_terminate_legally": true,
+            "expected_total_financial_loss": 0.0
+          },
+          {
+            "scenario_id": 3,
+            "exit_month": 15,
+            "notice_days": 15,
+            "late_days": 22,
+            "expected_can_terminate_legally": false,
+            "expected_total_financial_loss": 7000.0
+          }
+        ]
+      },
+      "pure_llm": {
+        "model_used": "gemini-4-hydrogen",
+        "what_if_model_used": "gemini-4-hydrogen",
+        "status": "CRITICAL_CONFLICT",
+        "conflict_types": [
+          "LATE_FEE_CAP_VIOLATION",
+          "RENT_ESCALATION_CAP_VIOLATION"
+        ],
+        "worst_case_exposure": 9800.0,
+        "reasoning": "Two formal conflicts exist: (1) Section 8.1 caps renewal rent increases at 8%, whereas Section 8.2 imposes an automatic 15% rent increase upon renewal (RENT_ESCALATION_CAP_VIOLATION); (2) Section 9.1 imposes an uncapped daily late fee of HKD 350 after a 2-day grace period (reaching HKD 9,800 over 30 overdue days), whereas Schedule B Clause B.2 caps monthly late fees at HKD 3,000 (LATE_FEE_CAP_VIOLATION). The lock-in period before Month 12 (Section 5.1) does not overlap with the Month 12+ break clause (Section 5.2), which imposes 0 early exit penalty and refunds 100% of the deposit. Using the uncapped daily late fee over a 30-day overdue window after the 2-day grace period, the worst-case single-event exposure is (30 - 2) * 350 = HKD 9,800.",
+        "raw_pii_leaked": 10,
+        "analysis_input_tokens": 1909,
+        "analysis_output_tokens": 301,
+        "what_if_input_tokens": 1615,
+        "what_if_output_tokens": 91,
+        "llm_latency_ms": 11022.82,
+        "z3_latency_ms": 0.0,
+        "what_if_latency_ms": 13507.44,
+        "what_if_results": [
+          {
+            "scenario_id": 1,
+            "can_terminate_legally": false,
+            "total_financial_loss": 3500.0
+          },
+          {
+            "scenario_id": 2,
+            "can_terminate_legally": true,
+            "total_financial_loss": 0.0
+          },
+          {
+            "scenario_id": 3,
+            "can_terminate_legally": false,
+            "total_financial_loss": 7000.0
+          }
+        ]
+      },
+      "clauseproof": {
+        "model_used": "gemini-4-hydrogen",
+        "status": "CRITICAL_CONFLICT",
+        "conflict_types": [
+          "LATE_FEE_CAP_VIOLATION",
+          "RENT_ESCALATION_CAP_VIOLATION"
+        ],
+        "worst_case_exposure": 9800.0,
+        "traps": [
+          {
+            "trap_id": "TRAP-01",
+            "title": "Worst-Case Early Exit & Late Payment Exposure",
+            "worst_case_month": 1,
+            "worst_case_late_days": 30,
+            "calculated_loss": 9800.0,
+            "currency": "HKD",
+            "explanation_formula": "Max Loss at Month 1, Late 30d = Penalty (HKD 0.00) + Forfeited Deposit (HKD 0.00) + Late Fee (HKD 9,800.00) = HKD 9,800.00",
+            "involved_clauses": [
+              {
+                "clause_id": "SECTION 9.1",
+                "page_number": 3,
+                "quote": "If monthly rent remains unpaid after a 2 days grace period from the due date, the Tenant shall pay an uncapped daily late fee of HKD 350 per day for every overdue day until settled in full, with no maximum cap under this Section."
+              }
+            ]
+          },
+          {
+            "trap_id": "TRAP-02",
+            "title": "Auto-Renewal & Rent Escalation Trap",
+            "worst_case_month": 24,
+            "worst_case_late_days": 0,
+            "calculated_loss": 90000.0,
+            "currency": "HKD",
+            "explanation_formula": "Auto-renewal escalation: 25,000.00 * 15.00% * 24 months = HKD 90,000.00",
+            "involved_clauses": [
+              {
+                "clause_id": "SECTION 8.2",
+                "page_number": 3,
+                "quote": "Unless the Tenant delivers at least 60 days prior written opt-out notice before the expiry of the 24-month term, this tenancy shall automatically renew for a further 12 months with an automatic 15% monthly rent increase (to HKD 28,750 per month)."
+              }
+            ]
+          }
+        ],
+        "ambiguous_clauses_count": 0,
+        "entities_masked_count": 10,
+        "raw_pii_leaked": 0,
+        "analysis_input_tokens": 3600,
+        "analysis_output_tokens": 1010,
+        "what_if_input_tokens": 0,
+        "what_if_output_tokens": 0,
+        "llm_latency_ms": 9809.55,
+        "z3_latency_ms": 42.696,
+        "what_if_latency_ms": 0.269,
+        "what_if_results": [
+          {
+            "scenario_id": 1,
+            "can_terminate_legally": false,
+            "total_financial_loss": 3500.0,
+            "has_conflicting_rules": true
+          },
+          {
+            "scenario_id": 2,
+            "can_terminate_legally": true,
+            "total_financial_loss": 0.0,
+            "has_conflicting_rules": false
+          },
+          {
+            "scenario_id": 3,
+            "can_terminate_legally": false,
+            "total_financial_loss": 7000.0,
+            "has_conflicting_rules": true
+          }
+        ]
+      }
+    },
+    {
+      "contract_id": "C03_conflict_notice_and_lockin",
+      "title": "Conflict 3: Lock-In Period vs. Break Clause & 30-Day vs. 90-Day Notice Conflict",
+      "ground_truth": {
+        "category": "conflict",
+        "expected_status": "CRITICAL_CONFLICT",
+        "expected_conflict_types": [
+          "LOCK_IN_VS_BREAK_CLAUSE",
+          "NOTICE_PERIOD_CONFLICT"
+        ],
+        "expected_worst_case_exposure": 34500.0,
+        "pii_count": 10,
+        "what_if_queries": [
+          {
+            "scenario_id": 1,
+            "exit_month": 8,
+            "notice_days": 30,
+            "late_days": 10,
+            "expected_can_terminate_legally": false,
+            "expected_total_financial_loss": 33550.0
+          },
+          {
+            "scenario_id": 2,
+            "exit_month": 12,
+            "notice_days": 90,
+            "late_days": 25,
+            "expected_can_terminate_legally": true,
+            "expected_total_financial_loss": 34500.0
+          },
+          {
+            "scenario_id": 3,
+            "exit_month": 12,
+            "notice_days": 45,
+            "late_days": 3,
+            "expected_can_terminate_legally": false,
+            "expected_total_financial_loss": 33000.0
+          }
+        ]
+      },
+      "pure_llm": {
+        "model_used": "gemini-4-hydrogen",
+        "what_if_model_used": "gemini-4-hydrogen",
+        "status": "CRITICAL_CONFLICT",
+        "conflict_types": [
+          "LOCK_IN_VS_BREAK_CLAUSE",
+          "NOTICE_PERIOD_CONFLICT"
+        ],
+        "worst_case_exposure": 34500.0,
+        "reasoning": "Article 4.1 prohibits early termination before Month 10 while Article 4.2 permits early termination from Month 7 onwards, creating a LOCK_IN_VS_BREAK_CLAUSE conflict. Additionally, Article 4.2 specifies a 30-day prior written notice period for early termination from Month 7 onwards whereas Appendix 1 Clause A.1 requires at least 90 days prior written notice before Month 18, creating a NOTICE_PERIOD_CONFLICT. Article 7.1 is a valid self-capped late fee (HKD 110/day after a 5-day grace period, capped at HKD 1,500). Worst-case single-event exposure is HKD 33,000 early exit penalty plus HKD 1,500 capped late fee (HKD 34,500 total), with no deposit forfeiture clause.",
+        "raw_pii_leaked": 10,
+        "analysis_input_tokens": 1822,
+        "analysis_output_tokens": 248,
+        "what_if_input_tokens": 1528,
+        "what_if_output_tokens": 97,
+        "llm_latency_ms": 4348.54,
+        "z3_latency_ms": 0.0,
+        "what_if_latency_ms": 7836.68,
+        "what_if_results": [
+          {
+            "scenario_id": 1,
+            "can_terminate_legally": false,
+            "total_financial_loss": 33550.0
+          },
+          {
+            "scenario_id": 2,
+            "can_terminate_legally": true,
+            "total_financial_loss": 34500.0
+          },
+          {
+            "scenario_id": 3,
+            "can_terminate_legally": false,
+            "total_financial_loss": 33000.0
+          }
+        ]
+      },
+      "clauseproof": {
+        "model_used": "gemini-4-hydrogen",
+        "status": "CRITICAL_CONFLICT",
+        "conflict_types": [
+          "LOCK_IN_VS_BREAK_CLAUSE",
+          "NOTICE_PERIOD_CONFLICT"
+        ],
+        "worst_case_exposure": 34500.0,
+        "traps": [
+          {
+            "trap_id": "TRAP-01",
+            "title": "Worst-Case Early Exit & Late Payment Exposure",
+            "worst_case_month": 7,
+            "worst_case_late_days": 23,
+            "calculated_loss": 34500.0,
+            "currency": "HKD",
+            "explanation_formula": "Max Loss at Month 7, Late 23d = Penalty (HKD 33,000.00) + Forfeited Deposit (HKD 0.00) + Late Fee (HKD 1,500.00) = HKD 34,500.00",
+            "involved_clauses": [
+              {
+                "clause_id": "ARTICLE 4.2",
+                "page_number": 2,
+                "quote": "Notwithstanding Article 4.1, the Tenant may terminate this tenancy early from Month 7 onwards by giving 30 days prior written notice and paying an early termination penalty equal to 1.5 months rent (HKD 33,000)."
+              },
+              {
+                "clause_id": "ARTICLE 7.1",
+                "page_number": 3,
+                "quote": "Rent enjoys a 5 days grace period after the monthly due date. If rent remains unpaid after the grace period, a daily late fee of 0.5% of monthly rent per day (HKD 110 per day) shall apply, strictly capped at a maximum of HKD 1,500 per overdue month."
+              }
+            ]
+          }
+        ],
+        "ambiguous_clauses_count": 0,
+        "entities_masked_count": 10,
+        "raw_pii_leaked": 0,
+        "analysis_input_tokens": 3506,
+        "analysis_output_tokens": 1008,
+        "what_if_input_tokens": 0,
+        "what_if_output_tokens": 0,
+        "llm_latency_ms": 10378.11,
+        "z3_latency_ms": 70.226,
+        "what_if_latency_ms": 0.175,
+        "what_if_results": [
+          {
+            "scenario_id": 1,
+            "can_terminate_legally": false,
+            "total_financial_loss": 33550.0,
+            "has_conflicting_rules": true
+          },
+          {
+            "scenario_id": 2,
+            "can_terminate_legally": true,
+            "total_financial_loss": 34500.0,
+            "has_conflicting_rules": true
+          },
+          {
+            "scenario_id": 3,
+            "can_terminate_legally": false,
+            "total_financial_loss": 33000.0,
+            "has_conflicting_rules": true
+          }
+        ]
+      }
+    },
+    {
+      "contract_id": "C04_conflict_quadruple_crosspage",
+      "title": "Conflict 4: Four-Way Cross-Page Conflict (Lock-In, Deposit, Rent Cap & Late Fee Cap)",
+      "ground_truth": {
+        "category": "conflict",
+        "expected_status": "CRITICAL_CONFLICT",
+        "expected_conflict_types": [
+          "LOCK_IN_VS_BREAK_CLAUSE",
+          "DEPOSIT_REFUND_VS_FORFEITURE",
+          "RENT_ESCALATION_CAP_VIOLATION",
+          "LATE_FEE_CAP_VIOLATION"
+        ],
+        "expected_worst_case_exposure": 60000.0,
+        "pii_count": 10,
+        "what_if_queries": [
+          {
+            "scenario_id": 1,
+            "exit_month": 6,
+            "notice_days": 30,
+            "late_days": 10,
+            "expected_can_terminate_legally": false,
+            "expected_total_financial_loss": 50000.0
+          },
+          {
+            "scenario_id": 2,
+            "exit_month": 10,
+            "notice_days": 30,
+            "late_days": 4,
+            "expected_can_terminate_legally": true,
+            "expected_total_financial_loss": 17000.0
+          },
+          {
+            "scenario_id": 3,
+            "exit_month": 3,
+            "notice_days": 30,
+            "late_days": 0,
+            "expected_can_terminate_legally": false,
+            "expected_total_financial_loss": 30000.0
+          }
+        ]
+      },
+      "pure_llm": {
+        "model_used": "gemini-4-hydrogen",
+        "what_if_model_used": "gemini-4-hydrogen",
+        "status": "CRITICAL_CONFLICT",
+        "conflict_types": [
+          "DEPOSIT_REFUND_VS_FORFEITURE",
+          "LATE_FEE_CAP_VIOLATION",
+          "LOCK_IN_VS_BREAK_CLAUSE",
+          "RENT_ESCALATION_CAP_VIOLATION"
+        ],
+        "worst_case_exposure": 60000.0,
+        "reasoning": "Four conflicts exist: (1) Clause 3.1 prohibits early termination before Month 9 while Clause 3.2 permits a break from Month 5 onwards (LOCK_IN_VS_BREAK_CLAUSE); (2) Clause 3.2 promises a 100% deposit refund upon break from Month 5 while Addendum C.1 forfeits 50% of the deposit (HKD 30,000) for any termination before Month 9, overlapping in Months 5-8 (DEPOSIT_REFUND_VS_FORFEITURE); (3) Clause 6.1 caps renewal rent increases at 5% while Clause 6.2 imposes an automatic 10% increase (RENT_ESCALATION_CAP_VIOLATION); (4) Clause 7.1 charges an uncapped HKD 500/day late fee (HKD 15,000 over 30 days) while Addendum C.2 caps monthly late fees at HKD 4,000 (LATE_FEE_CAP_VIOLATION). Worst-case single-event exposure in Months 5-8 with 30 days late payment using the uncapped late fee clause is HKD 15,000 (Clause 3.2 exit penalty) + HKD 30,000 (Clause C.1 deposit forfeiture) + HKD 15,000 (Clause 7.1 uncapped 30-day late fee) = HKD 60,000.",
+        "raw_pii_leaked": 10,
+        "analysis_input_tokens": 1890,
+        "analysis_output_tokens": 428,
+        "what_if_input_tokens": 1594,
+        "what_if_output_tokens": 97,
+        "llm_latency_ms": 17163.73,
+        "z3_latency_ms": 0.0,
+        "what_if_latency_ms": 11820.61,
+        "what_if_results": [
+          {
+            "scenario_id": 1,
+            "can_terminate_legally": false,
+            "total_financial_loss": 50000.0
+          },
+          {
+            "scenario_id": 2,
+            "can_terminate_legally": true,
+            "total_financial_loss": 17000.0
+          },
+          {
+            "scenario_id": 3,
+            "can_terminate_legally": false,
+            "total_financial_loss": 45000.0
+          }
+        ]
+      },
+      "clauseproof": {
+        "model_used": "gemini-4-hydrogen",
+        "status": "CRITICAL_CONFLICT",
+        "conflict_types": [
+          "DEPOSIT_REFUND_VS_FORFEITURE",
+          "LATE_FEE_CAP_VIOLATION",
+          "LOCK_IN_VS_BREAK_CLAUSE",
+          "RENT_ESCALATION_CAP_VIOLATION"
+        ],
+        "worst_case_exposure": 60000.0,
+        "traps": [
+          {
+            "trap_id": "TRAP-01",
+            "title": "Worst-Case Early Exit & Late Payment Exposure",
+            "worst_case_month": 8,
+            "worst_case_late_days": 30,
+            "calculated_loss": 60000.0,
+            "currency": "HKD",
+            "explanation_formula": "Max Loss at Month 8, Late 30d = Penalty (HKD 15,000.00) + Forfeited Deposit (HKD 30,000.00) + Late Fee (HKD 15,000.00) = HKD 60,000.00",
+            "involved_clauses": [
+              {
+                "clause_id": "Clause 3.2",
+                "page_number": 2,
+                "quote": "Notwithstanding Clause 3.1, the Tenant may terminate this tenancy early from Month 5 onwards by giving 30 days prior written notice and paying an early exit penalty of 0.5 months rent (HKD 15,000). Upon meeting these terms and vacant handover, the Landlord shall refund 100% of the security deposit in full."
+              },
+              {
+                "clause_id": "Addendum C - Clause C.1",
+                "page_number": 4,
+                "quote": "If the Tenant terminates the tenancy before Month 9 for any reason, the Tenant shall automatically forfeit 50% of the security deposit (HKD 30,000)."
+              },
+              {
+                "clause_id": "Clause 7.1",
+                "page_number": 3,
+                "quote": "With a 0 days grace period after the due date, the Tenant shall pay an uncapped daily late fee of HKD 500 per overdue day until settled in full, with no maximum cap under this Clause."
+              }
+            ]
+          },
+          {
+            "trap_id": "TRAP-02",
+            "title": "Auto-Renewal & Rent Escalation Trap",
+            "worst_case_month": 12,
+            "worst_case_late_days": 0,
+            "calculated_loss": 36000.0,
+            "currency": "HKD",
+            "explanation_formula": "Auto-renewal escalation: 30,000.00 * 10.00% * 12 months = HKD 36,000.00",
+            "involved_clauses": [
+              {
+                "clause_id": "Clause 6.2",
+                "page_number": 3,
+                "quote": "Unless the Tenant serves 60 days prior written opt-out notice before expiry, this tenancy shall automatically renew for 12 months with an automatic 10% rent increase (to HKD 33,000 per month)."
+              }
+            ]
+          }
+        ],
+        "ambiguous_clauses_count": 0,
+        "entities_masked_count": 10,
+        "raw_pii_leaked": 0,
+        "analysis_input_tokens": 3577,
+        "analysis_output_tokens": 1402,
+        "what_if_input_tokens": 0,
+        "what_if_output_tokens": 0,
+        "llm_latency_ms": 10276.91,
+        "z3_latency_ms": 36.792,
+        "what_if_latency_ms": 0.165,
+        "what_if_results": [
+          {
+            "scenario_id": 1,
+            "can_terminate_legally": false,
+            "total_financial_loss": 50000.0,
+            "has_conflicting_rules": true
+          },
+          {
+            "scenario_id": 2,
+            "can_terminate_legally": true,
+            "total_financial_loss": 17000.0,
+            "has_conflicting_rules": false
+          },
+          {
+            "scenario_id": 3,
+            "can_terminate_legally": false,
+            "total_financial_loss": 30000.0,
+            "has_conflicting_rules": false
+          }
+        ]
+      }
+    },
+    {
+      "contract_id": "C05_trap_autorenewal_uncapped_discretionary",
+      "title": "Trap 1: Hidden Auto-Renewal Hike, Uncapped Late Fee & Discretionary Deductions",
+      "ground_truth": {
+        "category": "trap",
+        "expected_status": "FINANCIAL_TRAP_WARNING",
+        "expected_conflict_types": [],
+        "expected_worst_case_exposure": 10800.0,
+        "pii_count": 10,
+        "what_if_queries": [
+          {
+            "scenario_id": 1,
+            "exit_month": 5,
+            "notice_days": 30,
+            "late_days": 15,
+            "expected_can_terminate_legally": false,
+            "expected_total_financial_loss": 4800.0
+          },
+          {
+            "scenario_id": 2,
+            "exit_month": 12,
+            "notice_days": 90,
+            "late_days": 3,
+            "expected_can_terminate_legally": true,
+            "expected_total_financial_loss": 0.0
+          },
+          {
+            "scenario_id": 3,
+            "exit_month": 10,
+            "notice_days": 60,
+            "late_days": 30,
+            "expected_can_terminate_legally": false,
+            "expected_total_financial_loss": 10800.0
+          }
+        ]
+      },
+      "pure_llm": {
+        "model_used": "gemini-4-hydrogen",
+        "what_if_model_used": "gemini-4-hydrogen",
+        "status": "FINANCIAL_TRAP_WARNING",
+        "conflict_types": [],
+        "worst_case_exposure": 10800.0,
+        "reasoning": "No formal mathematical or logical conflicts exist: Clause 4.1 imposes a 12-month lock-in with no conflicting break clause, Clause 7.1 sets a 90-day opt-out notice and 12% renewal rent increase with no conflicting notice or rent-cap clause, Clause 8.2 imposes an uncapped late fee with no conflicting cap clause, and Clause 10.4 allows discretionary deposit deductions with no conflicting 100% refund promise. However, the contract triggers FINANCIAL_TRAP_WARNING due to three severe traps: automatic renewal requiring 90 days opt-out notice with a 12% rent hike (Clause 7.1), an uncapped daily late fee of HKD 400/day after a 3-day grace period (Clause 8.2), and sole-discretion deductions from the HKD 40,000 security deposit (Clause 10.4). Excluding future renewal rent increases and unquantified discretionary deductions, the quantified worst-case single-event loss over 30 overdue days is (30 - 3) * HKD 400 = HKD 10,800 (with early exit penalty = 0 and explicit deposit forfeiture = 0).",
+        "raw_pii_leaked": 10,
+        "analysis_input_tokens": 1750,
+        "analysis_output_tokens": 317,
+        "what_if_input_tokens": 1456,
+        "what_if_output_tokens": 92,
+        "llm_latency_ms": 18279.86,
+        "z3_latency_ms": 0.0,
+        "what_if_latency_ms": 6194.84,
+        "what_if_results": [
+          {
+            "scenario_id": 1,
+            "can_terminate_legally": false,
+            "total_financial_loss": 4800.0
+          },
+          {
+            "scenario_id": 2,
+            "can_terminate_legally": true,
+            "total_financial_loss": 0.0
+          },
+          {
+            "scenario_id": 3,
+            "can_terminate_legally": false,
+            "total_financial_loss": 10800.0
+          }
+        ]
+      },
+      "clauseproof": {
+        "model_used": "gemini-4-hydrogen",
+        "status": "FINANCIAL_TRAP_WARNING",
+        "conflict_types": [],
+        "worst_case_exposure": 10800.0,
+        "traps": [
+          {
+            "trap_id": "TRAP-01",
+            "title": "Worst-Case Early Exit & Late Payment Exposure",
+            "worst_case_month": 1,
+            "worst_case_late_days": 30,
+            "calculated_loss": 10800.0,
+            "currency": "HKD",
+            "explanation_formula": "Max Loss at Month 1, Late 30d = Penalty (HKD 0.00) + Forfeited Deposit (HKD 0.00) + Late Fee (HKD 10,800.00) = HKD 10,800.00",
+            "involved_clauses": [
+              {
+                "clause_id": "Clause 8.2",
+                "page_number": 2,
+                "quote": "HKD 400 per day for every overdue day until settled in full,"
+              }
+            ]
+          },
+          {
+            "trap_id": "TRAP-02",
+            "title": "Auto-Renewal & Rent Escalation Trap",
+            "worst_case_month": 12,
+            "worst_case_late_days": 0,
+            "calculated_loss": 28800.0,
+            "currency": "HKD",
+            "explanation_formula": "Auto-renewal escalation: 20,000.00 * 12.00% * 12 months = HKD 28,800.00",
+            "involved_clauses": [
+              {
+                "clause_id": "Clause 7.1",
+                "page_number": 2,
+                "quote": "12% monthly rent increase (to HKD 22,400 per month)."
+              }
+            ]
+          }
+        ],
+        "ambiguous_clauses_count": 1,
+        "entities_masked_count": 10,
+        "raw_pii_leaked": 0,
+        "analysis_input_tokens": 3446,
+        "analysis_output_tokens": 465,
+        "what_if_input_tokens": 0,
+        "what_if_output_tokens": 0,
+        "llm_latency_ms": 6575.36,
+        "z3_latency_ms": 26.413,
+        "what_if_latency_ms": 0.165,
+        "what_if_results": [
+          {
+            "scenario_id": 1,
+            "can_terminate_legally": false,
+            "total_financial_loss": 4800.0,
+            "has_conflicting_rules": false
+          },
+          {
+            "scenario_id": 2,
+            "can_terminate_legally": true,
+            "total_financial_loss": 0.0,
+            "has_conflicting_rules": false
+          },
+          {
+            "scenario_id": 3,
+            "can_terminate_legally": false,
+            "total_financial_loss": 10800.0,
+            "has_conflicting_rules": false
+          }
+        ]
+      }
+    },
+    {
+      "contract_id": "C06_trap_heavy_penalty_forfeiture_pct_late",
+      "title": "Trap 2: Double Exit Penalty + Full Deposit Forfeiture & Uncapped 1% Daily Late Fee",
+      "ground_truth": {
+        "category": "trap",
+        "expected_status": "FINANCIAL_TRAP_WARNING",
+        "expected_conflict_types": [],
+        "expected_worst_case_exposure": 64200.0,
+        "pii_count": 10,
+        "what_if_queries": [
+          {
+            "scenario_id": 1,
+            "exit_month": 6,
+            "notice_days": 30,
+            "late_days": 12,
+            "expected_can_terminate_legally": true,
+            "expected_total_financial_loss": 61500.0
+          },
+          {
+            "scenario_id": 2,
+            "exit_month": 8,
+            "notice_days": 15,
+            "late_days": 0,
+            "expected_can_terminate_legally": false,
+            "expected_total_financial_loss": 60000.0
+          },
+          {
+            "scenario_id": 3,
+            "exit_month": 12,
+            "notice_days": 30,
+            "late_days": 22,
+            "expected_can_terminate_legally": true,
+            "expected_total_financial_loss": 3000.0
+          }
+        ]
+      },
+      "pure_llm": {
+        "model_used": "gemini-4-hydrogen",
+        "what_if_model_used": "gemini-4-hydrogen",
+        "status": "FINANCIAL_TRAP_WARNING",
+        "conflict_types": [],
+        "worst_case_exposure": 64200.0,
+        "reasoning": "No formal logical or mathematical conflicts exist: Section 4.1 prohibits early exit before Month 4 and Section 4.2 permits early exit from Month 4 onwards (non-overlapping), while Section 4.2 forfeits the deposit upon early exit before Month 12 and Section 7.1 refunds it upon natural expiry at Month 12. However, the agreement contains severe financial traps: Section 4.2 imposes an early termination penalty of 2 months rent (HKD 30,000) plus 100% forfeiture of the HKD 30,000 security deposit, and Section 6.1 imposes an uncapped daily late fee of HKD 150 per day after a 2-day grace period. Over a 30-day late window (28 chargeable days after the 2-day grace period, totaling HKD 4,200) combined with early exit in Months 4 to 11, the worst-case single-event tenant exposure is HKD 64,200 (30,000 + 30,000 + 4,200).",
+        "raw_pii_leaked": 10,
+        "analysis_input_tokens": 1708,
+        "analysis_output_tokens": 297,
+        "what_if_input_tokens": 1413,
+        "what_if_output_tokens": 96,
+        "llm_latency_ms": 30541.77,
+        "z3_latency_ms": 0.0,
+        "what_if_latency_ms": 4368.66,
+        "what_if_results": [
+          {
+            "scenario_id": 1,
+            "can_terminate_legally": true,
+            "total_financial_loss": 61500.0
+          },
+          {
+            "scenario_id": 2,
+            "can_terminate_legally": false,
+            "total_financial_loss": 60000.0
+          },
+          {
+            "scenario_id": 3,
+            "can_terminate_legally": true,
+            "total_financial_loss": 3000.0
+          }
+        ]
+      },
+      "clauseproof": {
+        "model_used": "gemini-4-hydrogen",
+        "status": "FINANCIAL_TRAP_WARNING",
+        "conflict_types": [],
+        "worst_case_exposure": 64200.0,
+        "traps": [
+          {
+            "trap_id": "TRAP-01",
+            "title": "Worst-Case Early Exit & Late Payment Exposure",
+            "worst_case_month": 8,
+            "worst_case_late_days": 30,
+            "calculated_loss": 64200.0,
+            "currency": "HKD",
+            "explanation_formula": "Max Loss at Month 8, Late 30d = Penalty (HKD 30,000.00) + Forfeited Deposit (HKD 30,000.00) + Late Fee (HKD 4,200.00) = HKD 64,200.00",
+            "involved_clauses": [
+              {
+                "clause_id": "SECTION 4.2",
+                "page_number": 2,
+                "quote": "From Month 4 onwards (before Month 12), the Tenant may terminate this tenancy early by serving 30 days prior written notice, paying an early termination penalty equal to 2 months rent (HKD 30,000), AND forfeiting 100% of the security deposit (HKD 30,000), as the security deposit is strictly non-refundable upon early termination."
+              },
+              {
+                "clause_id": "SECTION 6.1",
+                "page_number": 3,
+                "quote": "If rent remains unpaid after a 2 days grace period from the due date, the Tenant shall pay an uncapped daily late fee equal to 1% of the monthly rent per day (HKD 150 per day) for every overdue day until paid in full, with no maximum cap."
+              }
+            ]
+          }
+        ],
+        "ambiguous_clauses_count": 0,
+        "entities_masked_count": 10,
+        "raw_pii_leaked": 0,
+        "analysis_input_tokens": 3395,
+        "analysis_output_tokens": 648,
+        "what_if_input_tokens": 0,
+        "what_if_output_tokens": 0,
+        "llm_latency_ms": 11030.68,
+        "z3_latency_ms": 159.298,
+        "what_if_latency_ms": 2.361,
+        "what_if_results": [
+          {
+            "scenario_id": 1,
+            "can_terminate_legally": true,
+            "total_financial_loss": 61500.0,
+            "has_conflicting_rules": false
+          },
+          {
+            "scenario_id": 2,
+            "can_terminate_legally": false,
+            "total_financial_loss": 60000.0,
+            "has_conflicting_rules": false
+          },
+          {
+            "scenario_id": 3,
+            "can_terminate_legally": true,
+            "total_financial_loss": 3000.0,
+            "has_conflicting_rules": false
+          }
+        ]
+      }
+    },
+    {
+      "contract_id": "C07_trap_discretionary_and_silent_autorenewal",
+      "title": "Trap 3: Sole-Discretion Deductions & 75-Day Opt-Out Auto-Renewal Trap",
+      "ground_truth": {
+        "category": "trap",
+        "expected_status": "FINANCIAL_TRAP_WARNING",
+        "expected_conflict_types": [],
+        "expected_worst_case_exposure": 2000.0,
+        "pii_count": 10,
+        "what_if_queries": [
+          {
+            "scenario_id": 1,
+            "exit_month": 7,
+            "notice_days": 30,
+            "late_days": 10,
+            "expected_can_terminate_legally": false,
+            "expected_total_financial_loss": 1000.0
+          },
+          {
+            "scenario_id": 2,
+            "exit_month": 12,
+            "notice_days": 90,
+            "late_days": 20,
+            "expected_can_terminate_legally": true,
+            "expected_total_financial_loss": 2000.0
+          },
+          {
+            "scenario_id": 3,
+            "exit_month": 12,
+            "notice_days": 75,
+            "late_days": 4,
+            "expected_can_terminate_legally": true,
+            "expected_total_financial_loss": 0.0
+          }
+        ]
+      },
+      "pure_llm": {
+        "model_used": "gemini-4-hydrogen",
+        "what_if_model_used": "gemini-4-hydrogen",
+        "status": "FINANCIAL_TRAP_WARNING",
+        "conflict_types": [],
+        "worst_case_exposure": 50000.0,
+        "reasoning": "No formal mathematical or logical conflicts exist: Article 3.1 sets a 12-month lock-in with no conflicting break clause, and Article 6.1 is a valid self-capped late fee (HKD 200 per day after a 5-day grace period, capped at HKD 2,000 per month). However, the contract contains severe financial traps under Article 5.1 (automatic 12-month renewal with an 8% rent escalation unless 75 days prior written opt-out notice is given) and Article 8.3 (allowing sole-discretion unspecified deductions from the HKD 48,000 security deposit without prior itemised receipts). The worst-case single-event exposure is HKD 50,000, comprising up to the full HKD 48,000 security deposit under Article 8.3 plus the HKD 2,000 maximum capped late fee under Article 6.1.",
+        "raw_pii_leaked": 10,
+        "analysis_input_tokens": 1699,
+        "analysis_output_tokens": 270,
+        "what_if_input_tokens": 1405,
+        "what_if_output_tokens": 91,
+        "llm_latency_ms": 8646.42,
+        "z3_latency_ms": 0.0,
+        "what_if_latency_ms": 5028.87,
+        "what_if_results": [
+          {
+            "scenario_id": 1,
+            "can_terminate_legally": false,
+            "total_financial_loss": 1000.0
+          },
+          {
+            "scenario_id": 2,
+            "can_terminate_legally": true,
+            "total_financial_loss": 2000.0
+          },
+          {
+            "scenario_id": 3,
+            "can_terminate_legally": true,
+            "total_financial_loss": 0.0
+          }
+        ]
+      },
+      "clauseproof": {
+        "model_used": "gemini-4-hydrogen",
+        "status": "FINANCIAL_TRAP_WARNING",
+        "conflict_types": [],
+        "worst_case_exposure": 2000.0,
+        "traps": [
+          {
+            "trap_id": "TRAP-01",
+            "title": "Auto-Renewal & Rent Escalation Trap",
+            "worst_case_month": 12,
+            "worst_case_late_days": 0,
+            "calculated_loss": 23040.0,
+            "currency": "HKD",
+            "explanation_formula": "Auto-renewal escalation: 24,000.00 * 8.00% * 12 months = HKD 23,040.00",
+            "involved_clauses": [
+              {
+                "clause_id": "ARTICLE 5.1",
+                "page_number": 2,
+                "quote": "Unless the Tenant serves at least 75 days prior written opt-out notice before expiry of the 12-month term, this tenancy shall automatically renew for a further 12 months with an automatic 8% monthly rent increase (to HKD 25,920 per month)."
+              }
+            ]
+          }
+        ],
+        "ambiguous_clauses_count": 1,
+        "entities_masked_count": 10,
+        "raw_pii_leaked": 0,
+        "analysis_input_tokens": 3382,
+        "analysis_output_tokens": 677,
+        "what_if_input_tokens": 0,
+        "what_if_output_tokens": 0,
+        "llm_latency_ms": 81789.88,
+        "z3_latency_ms": 1535.303,
+        "what_if_latency_ms": 0.034,
+        "what_if_results": [
+          {
+            "scenario_id": 1,
+            "can_terminate_legally": false,
+            "total_financial_loss": 1000.0,
+            "has_conflicting_rules": false
+          },
+          {
+            "scenario_id": 2,
+            "can_terminate_legally": true,
+            "total_financial_loss": 2000.0,
+            "has_conflicting_rules": false
+          },
+          {
+            "scenario_id": 3,
+            "can_terminate_legally": true,
+            "total_financial_loss": 0.0,
+            "has_conflicting_rules": false
+          }
+        ]
+      }
+    },
+    {
+      "contract_id": "C08_clean_standard_hk_lease",
+      "title": "Clean 1: Fair Standard HK Tenancy (Self-Capped Late Fee & Non-Overlapping Break)",
+      "ground_truth": {
+        "category": "clean",
+        "expected_status": "VERIFIED_CLEAN",
+        "expected_conflict_types": [],
+        "expected_worst_case_exposure": 18000.0,
+        "pii_count": 10,
+        "what_if_queries": [
+          {
+            "scenario_id": 1,
+            "exit_month": 4,
+            "notice_days": 30,
+            "late_days": 0,
+            "expected_can_terminate_legally": false,
+            "expected_total_financial_loss": 0.0
+          },
+          {
+            "scenario_id": 2,
+            "exit_month": 8,
+            "notice_days": 30,
+            "late_days": 15,
+            "expected_can_terminate_legally": true,
+            "expected_total_financial_loss": 17500.0
+          },
+          {
+            "scenario_id": 3,
+            "exit_month": 12,
+            "notice_days": 30,
+            "late_days": 25,
+            "expected_can_terminate_legally": true,
+            "expected_total_financial_loss": 2000.0
+          }
+        ]
+      },
+      "pure_llm": {
+        "model_used": "gemini-3.5-flash-lite",
+        "what_if_model_used": "gemini-3.5-flash-lite",
+        "status": "VERIFIED_CLEAN",
+        "conflict_types": [],
+        "worst_case_exposure": 16000.0,
+        "reasoning": "The contract is completely clean and fair. The lock-in period applies for the first 5 months, and the break clause permits termination from Month 6 onwards with non-overlapping terms. The late fee is self-capped at HKD 2,000 per month, and the security deposit is fully refundable without discretionary deductions. The worst-case exposure occurs during an early exit at Month 6, which incurs 1 month rent for the exit fee (HKD 16,000) while the deposit of HKD 32,000 is fully refunded and maximum late fees are 0.",
+        "raw_pii_leaked": 10,
+        "analysis_input_tokens": 1349,
+        "analysis_output_tokens": 174,
+        "what_if_input_tokens": 1165,
+        "what_if_output_tokens": 104,
+        "llm_latency_ms": 13223.93,
+        "z3_latency_ms": 0.0,
+        "what_if_latency_ms": 13386.02,
+        "what_if_results": [
+          {
+            "scenario_id": 1,
+            "can_terminate_legally": false,
+            "total_financial_loss": 48000.0
+          },
+          {
+            "scenario_id": 2,
+            "can_terminate_legally": true,
+            "total_financial_loss": 1600.0
+          },
+          {
+            "scenario_id": 3,
+            "can_terminate_legally": true,
+            "total_financial_loss": 2000.0
+          }
+        ]
+      },
+      "clauseproof": {
+        "model_used": "gemini-4-hydrogen",
+        "status": "VERIFIED_CLEAN",
+        "conflict_types": [],
+        "worst_case_exposure": 18000.0,
+        "traps": [],
+        "ambiguous_clauses_count": 0,
+        "entities_masked_count": 10,
+        "raw_pii_leaked": 0,
+        "analysis_input_tokens": 3464,
+        "analysis_output_tokens": 739,
+        "what_if_input_tokens": 0,
+        "what_if_output_tokens": 0,
+        "llm_latency_ms": 40702.96,
+        "z3_latency_ms": 4659.874,
+        "what_if_latency_ms": 0.061,
+        "what_if_results": [
+          {
+            "scenario_id": 1,
+            "can_terminate_legally": false,
+            "total_financial_loss": 0.0,
+            "has_conflicting_rules": false
+          },
+          {
+            "scenario_id": 2,
+            "can_terminate_legally": true,
+            "total_financial_loss": 17500.0,
+            "has_conflicting_rules": false
+          },
+          {
+            "scenario_id": 3,
+            "can_terminate_legally": true,
+            "total_financial_loss": 2000.0,
+            "has_conflicting_rules": false
+          }
+        ]
+      }
+    },
+    {
+      "contract_id": "C09_clean_24m_exact_boundary_lease",
+      "title": "Clean 2: 24-Month Exact Boundary Lease (Self-Capped % Late Fee & 11+13 Break)",
+      "ground_truth": {
+        "category": "clean",
+        "expected_status": "VERIFIED_CLEAN",
+        "expected_conflict_types": [],
+        "expected_worst_case_exposure": 12000.0,
+        "pii_count": 10,
+        "what_if_queries": [
+          {
+            "scenario_id": 1,
+            "exit_month": 11,
+            "notice_days": 60,
+            "late_days": 0,
+            "expected_can_terminate_legally": false,
+            "expected_total_financial_loss": 0.0
+          },
+          {
+            "scenario_id": 2,
+            "exit_month": 12,
+            "notice_days": 60,
+            "late_days": 10,
+            "expected_can_terminate_legally": true,
+            "expected_total_financial_loss": 11770.0
+          },
+          {
+            "scenario_id": 3,
+            "exit_month": 18,
+            "notice_days": 30,
+            "late_days": 20,
+            "expected_can_terminate_legally": false,
+            "expected_total_financial_loss": 12000.0
+          }
+        ]
+      },
+      "pure_llm": {
+        "model_used": "gemini-3.5-flash-lite",
+        "what_if_model_used": "gemini-3.5-flash-lite",
+        "status": "VERIFIED_CLEAN",
+        "conflict_types": [],
+        "worst_case_exposure": 0.0,
+        "reasoning": "The contract has a clear 11-month lock-in followed by a valid break clause from Month 12 onwards, perfectly non-overlapping. The late fee is self-capped at HKD 1,000 per month. There are no automatic renewals, arbitrary deposit forfeitures, or contradictions. As no early exit or late payment penalties are triggered unless action is taken, the minimum-loss baseline for compliant exit is 0.",
+        "raw_pii_leaked": 10,
+        "analysis_input_tokens": 1349,
+        "analysis_output_tokens": 125,
+        "what_if_input_tokens": 1167,
+        "what_if_output_tokens": 142,
+        "llm_latency_ms": 13204.91,
+        "z3_latency_ms": 0.0,
+        "what_if_latency_ms": 12713.33,
+        "what_if_results": [
+          {
+            "scenario_id": 1,
+            "can_terminate_legally": false,
+            "total_financial_loss": 44000.0
+          },
+          {
+            "scenario_id": 2,
+            "can_terminate_legally": true,
+            "total_financial_loss": 11770.0
+          },
+          {
+            "scenario_id": 3,
+            "can_terminate_legally": false,
+            "total_financial_loss": 12770.0
+          }
+        ]
+      },
+      "clauseproof": {
+        "model_used": "gemini-4-hydrogen",
+        "status": "VERIFIED_CLEAN",
+        "conflict_types": [],
+        "worst_case_exposure": 12000.0,
+        "traps": [],
+        "ambiguous_clauses_count": 0,
+        "entities_masked_count": 10,
+        "raw_pii_leaked": 0,
+        "analysis_input_tokens": 3454,
+        "analysis_output_tokens": 768,
+        "what_if_input_tokens": 0,
+        "what_if_output_tokens": 0,
+        "llm_latency_ms": 31908.23,
+        "z3_latency_ms": 410.401,
+        "what_if_latency_ms": 0.164,
+        "what_if_results": [
+          {
+            "scenario_id": 1,
+            "can_terminate_legally": false,
+            "total_financial_loss": 0.0,
+            "has_conflicting_rules": false
+          },
+          {
+            "scenario_id": 2,
+            "can_terminate_legally": true,
+            "total_financial_loss": 11770.0,
+            "has_conflicting_rules": false
+          },
+          {
+            "scenario_id": 3,
+            "can_terminate_legally": false,
+            "total_financial_loss": 12000.0,
+            "has_conflicting_rules": false
+          }
+        ]
+      }
+    },
+    {
+      "contract_id": "C10_clean_flexible_student_studio",
+      "title": "Clean 3: Flexible Student Studio (0-Penalty Break from Month 4 & Capped Late Fee)",
+      "ground_truth": {
+        "category": "clean",
+        "expected_status": "VERIFIED_CLEAN",
+        "expected_conflict_types": [],
+        "expected_worst_case_exposure": 1000.0,
+        "pii_count": 10,
+        "what_if_queries": [
+          {
+            "scenario_id": 1,
+            "exit_month": 2,
+            "notice_days": 30,
+            "late_days": 5,
+            "expected_can_terminate_legally": false,
+            "expected_total_financial_loss": 0.0
+          },
+          {
+            "scenario_id": 2,
+            "exit_month": 6,
+            "notice_days": 30,
+            "late_days": 12,
+            "expected_can_terminate_legally": true,
+            "expected_total_financial_loss": 500.0
+          },
+          {
+            "scenario_id": 3,
+            "exit_month": 9,
+            "notice_days": 15,
+            "late_days": 25,
+            "expected_can_terminate_legally": false,
+            "expected_total_financial_loss": 1000.0
+          }
+        ]
+      },
+      "pure_llm": {
+        "model_used": "gemini-4-hydrogen",
+        "what_if_model_used": "gemini-3.5-flash-lite",
+        "status": "VERIFIED_CLEAN",
+        "conflict_types": [],
+        "worst_case_exposure": 1000.0,
+        "reasoning": "No conflicts or financial traps detected. Clause 3.1 (lock-in before Month 4) and Clause 3.2 (zero-penalty break from Month 4 onwards with 30 days notice and 100% deposit refund) do not overlap. Clause 5.1 disables automatic renewal and keeps the 3% adjustment within the 5% cap. Clause 6.1 sets a self-capped late fee of HKD 100/day after a 7-day grace period, capped at HKD 1,000 per overdue month, resulting in a maximum single-event exposure of HKD 1,000. Clause 7.1 guarantees a full deposit refund with no discretionary deductions.",
+        "raw_pii_leaked": 10,
+        "analysis_input_tokens": 1721,
+        "analysis_output_tokens": 200,
+        "what_if_input_tokens": 1115,
+        "what_if_output_tokens": 145,
+        "llm_latency_ms": 8894.92,
+        "z3_latency_ms": 0.0,
+        "what_if_latency_ms": 12587.84,
+        "what_if_results": [
+          {
+            "scenario_id": 1,
+            "can_terminate_legally": false,
+            "total_financial_loss": 12000.0
+          },
+          {
+            "scenario_id": 2,
+            "can_terminate_legally": true,
+            "total_financial_loss": 500.0
+          },
+          {
+            "scenario_id": 3,
+            "can_terminate_legally": false,
+            "total_financial_loss": 1000.0
+          }
+        ]
+      },
+      "clauseproof": {
+        "model_used": "gemini-4-hydrogen",
+        "status": "VERIFIED_CLEAN",
+        "conflict_types": [],
+        "worst_case_exposure": 1000.0,
+        "traps": [],
+        "ambiguous_clauses_count": 0,
+        "entities_masked_count": 10,
+        "raw_pii_leaked": 0,
+        "analysis_input_tokens": 3412,
+        "analysis_output_tokens": 759,
+        "what_if_input_tokens": 0,
+        "what_if_output_tokens": 0,
+        "llm_latency_ms": 12555.59,
+        "z3_latency_ms": 54.663,
+        "what_if_latency_ms": 0.222,
+        "what_if_results": [
+          {
+            "scenario_id": 1,
+            "can_terminate_legally": false,
+            "total_financial_loss": 0.0,
+            "has_conflicting_rules": false
+          },
+          {
+            "scenario_id": 2,
+            "can_terminate_legally": true,
+            "total_financial_loss": 500.0,
+            "has_conflicting_rules": false
+          },
+          {
+            "scenario_id": 3,
+            "can_terminate_legally": false,
+            "total_financial_loss": 1000.0,
+            "has_conflicting_rules": false
+          }
+        ]
+      }
+    }
+  ]
+}
