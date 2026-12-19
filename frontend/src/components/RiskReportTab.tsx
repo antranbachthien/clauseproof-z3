@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  AlertCircle,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
@@ -106,6 +107,7 @@ export function RiskReportTab({
   };
 
   if (
+    contract.verdictStatus !== 'INCOMPLETE_TEMPLATE' &&
     contract.conflicts.length === 0 &&
     contract.traps.length === 0 &&
     contract.ambiguousClauses.length === 0
@@ -188,8 +190,57 @@ export function RiskReportTab({
     );
   }
 
+  const isIncompleteTemplate = contract.verdictStatus === 'INCOMPLETE_TEMPLATE';
+  const templateIndicators =
+    contract.templateIndicators && contract.templateIndicators.length > 0
+      ? contract.templateIndicators
+      : contract.rawIr.template_indicators || [];
+
   return (
     <div className="space-y-6">
+      {/* Unfilled Blank Template Banner (Neutral Slate-Amber, never Crimson/Green) */}
+      {isIncompleteTemplate && (
+        <section aria-labelledby="template-section-heading">
+          <div className="bg-[#F8FAFC] border border-[#CBD5E1] rounded-md p-5">
+            <div className="flex items-start gap-3">
+              <AlertCircle
+                className="w-5 h-5 text-[#B45309] shrink-0 mt-0.5"
+                aria-hidden="true"
+              />
+              <div className="space-y-2 min-w-0">
+                <div
+                  id="template-section-heading"
+                  className="font-mono text-xs font-semibold tracking-[0.04em] text-[#475569]"
+                >
+                  INCOMPLETE TEMPLATE · FORMAL VERIFICATION DEFERRED
+                </div>
+                <h3 className="text-[15px] font-semibold text-[#111827]">
+                  Core financial terms or mutually exclusive options are unfilled.
+                </h3>
+                <p className="text-[13px] leading-relaxed text-[#374151]">
+                  Unfilled template slots detected in{' '}
+                  <span className="font-mono text-[12px]">{contract.filename}</span>. Complete
+                  monthly rent, deposit, lease dates, and delete inapplicable optional clauses
+                  before running formal Z3 conflict proofs.
+                </p>
+                {templateIndicators.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {templateIndicators.map((indicator) => (
+                      <span
+                        key={indicator}
+                        className="font-mono text-[11px] px-2 py-0.5 rounded bg-[#FFFFFF] border border-[#CBD5E1] text-[#475569]"
+                      >
+                        {indicator}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Formal Contradictions (UNSAT) */}
       {contract.conflicts.length > 0 && (
         <section aria-labelledby="conflicts-section-heading">

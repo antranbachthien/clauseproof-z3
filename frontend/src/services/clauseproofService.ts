@@ -141,6 +141,8 @@ export interface BackendVerifyResponse {
     conflicts: BackendConflictFinding[];
     worst_case_traps: BackendTrapFinding[];
     ambiguous_clauses: BackendClauseRef[];
+    minimal_unsat_core_labels?: string[];
+    template_indicators?: string[];
     worst_case_exposure: number;
     currency: string;
     z3_solve_time_ms: number;
@@ -753,9 +755,11 @@ export function adaptVerifyResponse(
   const verdictLabel =
     verdictStatus === 'CRITICAL_CONFLICT'
       ? 'CRITICAL CONFLICT'
-      : verdictStatus === 'FINANCIAL_TRAP_WARNING'
-        ? 'FINANCIAL TRAP WARNING'
-        : 'VERIFIED CLEAN';
+      : verdictStatus === 'INCOMPLETE_TEMPLATE'
+        ? 'INCOMPLETE TEMPLATE'
+        : verdictStatus === 'FINANCIAL_TRAP_WARNING'
+          ? 'FINANCIAL TRAP WARNING'
+          : 'VERIFIED CLEAN';
 
   const shortTitle =
     sampleMeta?.shortTitle ||
@@ -783,6 +787,8 @@ export function adaptVerifyResponse(
     conflicts,
     traps,
     ambiguousClauses,
+    templateIndicators: raw.verification.template_indicators || raw.ir.template_indicators || [],
+    minimalUnsatCoreLabels: raw.verification.minimal_unsat_core_labels || [],
     rawIr: raw.ir,
     z3AuditLog: raw.verification.smt_audit_log,
     redlineDraft: raw.redline_draft,

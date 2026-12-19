@@ -308,13 +308,24 @@ def _build_smt_audit_log(
         ),
     ]
 
-    if report.conflicts:
+    if report.status == "INCOMPLETE_TEMPLATE":
+        indicators = list(report.template_indicators or ir.template_indicators)
+        ind_str = ", ".join(indicators) if indicators else "blank core fields"
+        lines.append(
+            f"[TMPL]  Unfilled template detected ({ind_str}) -> conflict alarms suppressed until core terms are completed"
+        )
+    elif report.conflicts:
         for conflict in report.conflicts:
             core = ", ".join(conflict.unsat_core_labels)
             lines.append(
                 f"[UNSAT] {conflict.conflict_id} ({conflict.conflict_type}) | core=[{core}]"
             )
             lines.append(f"        proof: {conflict.z3_formal_proof}")
+        if getattr(report, "minimal_unsat_core_labels", None):
+            lines.append(
+                f"[CORE]  Minimal UNSAT Core (core.minimize=True): "
+                f"[{', '.join(report.minimal_unsat_core_labels)}]"
+            )
     else:
         lines.append("[SAT]   All 5 formal conflict assertion classes checked -> 0 UNSAT contradictions")
 
@@ -621,6 +632,8 @@ async def verify_contract_endpoint(
             "conflicts": [c.model_dump() for c in report.conflicts],
             "worst_case_traps": [t.model_dump() for t in report.worst_case_traps],
             "ambiguous_clauses": [a.model_dump() for a in report.ambiguous_clauses],
+            "minimal_unsat_core_labels": list(report.minimal_unsat_core_labels),
+            "template_indicators": list(report.template_indicators or ir.template_indicators),
             "worst_case_exposure": worst_case_exposure,
             "currency": currency or DEFAULT_CURRENCY,
             "z3_solve_time_ms": report.z3_solve_time_ms,

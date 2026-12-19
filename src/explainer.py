@@ -133,6 +133,29 @@ def build_plain_summary(ir: TenancyContractIR, report: VerificationReport) -> di
             f"Critical mathematical conflicts detected ({len(report.conflicts)} UNSAT "
             f"contradiction(s), {len(report.worst_case_traps)} financial trap(s))."
         )
+    elif report.status == "INCOMPLETE_TEMPLATE":
+        risk_level = "INFO"
+        indicators = list(report.template_indicators or ir.template_indicators)
+        indicators_label = ", ".join(indicators) if indicators else "unfilled template fields"
+        headline = (
+            "Unfilled lease template detected: core financial terms or mutually exclusive "
+            "options must be completed before formal Z3 conflict verification."
+        )
+        cards.append(
+            {
+                "id": "TMPL-01",
+                "level": "INFO",
+                "category": "INCOMPLETE_TEMPLATE",
+                "title": "Unfilled Lease Template — Complete Blank Fields Before Signing",
+                "plain_explanation": (
+                    f"Detected unfilled template indicator(s): {indicators_label}. "
+                    "Fill in monthly rent, deposit, lease dates, and delete inapplicable optional "
+                    "clauses before running formal Z3 contradiction proofs."
+                ),
+                "template_indicators": indicators,
+                "citations": [],
+            }
+        )
     elif report.status == "FINANCIAL_TRAP_WARNING":
         risk_level = "YELLOW"
         headline = (
@@ -214,6 +237,34 @@ def _build_deterministic_negotiation_email(
                 f"provisions) and everything appears clear and consistent.",
                 "",
                 "I am ready to proceed with signing at your convenience.",
+                "",
+                "Best regards,",
+                tenant_label,
+            ]
+        )
+
+    if report.status == "INCOMPLETE_TEMPLATE":
+        indicators = list(report.template_indicators or ir.template_indicators)
+        indicators_note = (
+            f" (detected template signals: {', '.join(indicators)})" if indicators else ""
+        )
+        return "\n".join(
+            [
+                subject,
+                "",
+                f"Dear {landlord_label},",
+                "",
+                f"Thank you for sharing the template {ir.contract_title} for {premises_label}. "
+                f"Before we proceed with formal verification and signing, could you please share "
+                f"a completed version with all core financial terms filled in{indicators_note}?",
+                "",
+                "Specifically, please confirm:",
+                "1. Monthly rent amount, payment currency, and payment schedule.",
+                "2. Exact security deposit amount or months of rent, and refund conditions.",
+                "3. Exact lease start/end dates and any lock-in or break-clause start month.",
+                "4. Which mutually exclusive options apply (striking out inapplicable alternatives).",
+                "",
+                "Once those details are completed, I will review the final terms promptly.",
                 "",
                 "Best regards,",
                 tenant_label,

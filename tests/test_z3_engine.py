@@ -543,3 +543,182 @@ def test_three_clause_transitive_interaction_pairwise_sat_joint_unsat() -> None:
     assert s2.check() == z3.unsat
     minimal_core = {str(x) for x in s2.unsat_core()}
     assert minimal_core == {"Clause_A", "Clause_B", "Clause_C"}
+
+
+def test_verify_contract_wires_three_clause_minimal_unsat_core_end_to_end() -> None:
+    """verify_contract() invokes extract_minimal_unsat_core and surfaces a 3-clause minimal core."""
+    ir = TenancyContractIR(
+        contract_title="3-Clause Symbolic Rent x Late Fee % x Cap",
+        terms=[_base_term(rent=20000.0, duration=12, deposit_months=2.0)],
+        exit_rules=[
+            ExitRuleClause(
+                ref=_ref("Clause 4.1", 2, "Lock-in before Month 6."),
+                rule_type="lock_in",
+                applies_before_month=6,
+                allow_termination=False,
+            ),
+            ExitRuleClause(
+                ref=_ref("Clause 4.2", 2, "Break clause from Month 6 with 30 days notice."),
+                rule_type="break_clause",
+                applies_from_month=6,
+                allow_termination=True,
+                required_notice_days=30,
+            ),
+        ],
+        renewal_rules=[
+            RenewalClause(
+                ref=_ref("Clause 9.1", 3, "Optional renewal capped at 10%; increase 5%."),
+                auto_renew=False,
+                rent_increase_percent=5.0,
+                max_legal_or_agreed_increase_percent=10.0,
+            )
+        ],
+        late_payment_rules=[
+            LatePaymentClause(
+                ref=_ref("Clause 7.1", 3, "Late fee is 1% of monthly rent per day after 5 grace days."),
+                grace_period_days=5,
+                daily_late_fee_percent=1.0,
+            ),
+            LatePaymentClause(
+                ref=_ref("Addendum C", 5, "Total late fees shall never exceed HKD 2,000."),
+                max_late_fee_cap=2000.0,
+            ),
+        ],
+    )
+
+    report = verify_contract(ir)
+    assert report.status == "CRITICAL_CONFLICT"
+    assert len(report.conflicts) == 1
+    conflict = report.conflicts[0]
+    assert conflict.conflict_type == "LATE_FEE_CAP_VIOLATION"
+    assert len(conflict.unsat_core_labels) == 3
+    assert {c.clause_id for c in conflict.involved_clauses} == {
+        "Clause 1.1",
+        "Clause 7.1",
+        "Addendum C",
+    }
+    assert "joint_minimal_core=" in conflict.z3_formal_proof
+    # Minimal core surfaced directly on VerificationReport excludes harmless distractors
+    assert len(report.minimal_unsat_core_labels) == 3
+    core_ids = {c.clause_id for c in report.minimal_unsat_core_clauses}
+    assert core_ids == {"Clause 1.1", "Clause 7.1", "Addendum C"}
+    assert "Clause 4.1" not in core_ids
+    assert "Clause 4.2" not in core_ids
+    assert "Clause 9.1" not in core_ids
+
+
+def test_incomplete_template_suppresses_conflicts_and_routes_options_to_ambiguous() -> None:
+    """Unfilled template returns INCOMPLETE_TEMPLATE, never CRITICAL_CONFLICT."""
+    ir = TenancyContractIR(
+        contract_title="Unfilled HK Tenancy Template",
+        terms=[
+            TermClause(
+                ref=_ref("Schedule 1", 8, "Monthly rent HK$________"),
+                monthly_rent=None,
+                currency="HKD",
+            )
+        ],
+        exit_rules=[
+            ExitRuleClause(
+                ref=_ref("Clause 5a", 8, "Early termination allowed (* delete whichever is not applicable)."),
+                rule_type="break_clause",
+                applies_from_month=1,
+                allow_termination=True,
+                required_notice_days=30,
+            ),
+            ExitRuleClause(
+                ref=_ref("Clause 5b", 8, "No early termination during first 12 months."),
+                rule_type="lock_in",
+                applies_before_month=12,
+                allow_termination=False,
+            ),
+        ],
+        is_unfilled_template=True,
+        template_indicators=["blank_currency_slot", "mutually_exclusive_option"],
+    )
+
+    report = verify_contract(ir)
+    assert report.status == "INCOMPLETE_TEMPLATE"
+    assert report.conflicts == []
+    assert report.minimal_unsat_core_labels == []
+    assert report.template_indicators == ["blank_currency_slot", "mutually_exclusive_option"]
+    assert {c.clause_id for c in report.ambiguous_clauses} == {"Clause 5a", "Clause 5b"}
+
+
+def test_statutory_clauses_zero_false_traps_and_currency_resolution() -> None:
+    """Legitimate statutory clauses yield VERIFIED_CLEAN while real traps stay caught."""
+    # Pattern matching UK statutory AST: annual base-rate interest + statutory periodic tenancy + GBP
+    ir_stat = TenancyContractIR(
+        contract_title="Statutory Model AST",
+        terms=[
+            TermClause(
+                ref=_ref("Clause B4.1", 5, "begins on 02/02/2020 and ends on 02/02/2022"),
+                lease_duration_months=24,
+                monthly_rent=None,
+                currency="HKD",  # Default noise on term without rent
+            ),
+            TermClause(
+                ref=_ref("Clause B6.1", 6, "The rent is £ 230.77 per week, which is £ 1000.00 per month"),
+                monthly_rent=1000.0,
+                currency="GBP",
+            ),
+        ],
+        exit_rules=[
+            ExitRuleClause(
+                ref=_ref("Clause 5(c)", 3, "If the Tenant fails to comply with clause 5(b), the Landlord may, by giving 15 days notice, terminate the tenancy."),
+                rule_type="break_clause",
+                allow_termination=True,
+                required_notice_days=15,
+            ),
+            ExitRuleClause(
+                ref=_ref("Clause 7(a)", 3, "If the Landlord fails to fulfil an obligation under clause 6, the Tenant may, by giving 30 days notice, terminate the tenancy."),
+                rule_type="break_clause",
+                allow_termination=True,
+                required_notice_days=30,
+            ),
+        ],
+        renewal_rules=[
+            RenewalClause(
+                ref=_ref("Clause B4.2", 5, "the Tenant shall occupy the Property under a statutory periodic tenancy in accordance with section 5(2) of the Housing Act 1988"),
+                auto_renew=True,
+                opt_out_notice_days=None,
+                rent_increase_percent=None,
+            )
+        ],
+        late_payment_rules=[
+            LatePaymentClause(
+                ref=_ref("Clause B8.2", 7, "Interest of 3% above the Bank of England's base rate will be payable on any rent more than 14 days overdue."),
+                grace_period_days=14,
+                daily_late_fee_percent=3.0,
+                max_late_fee_cap=None,
+            )
+        ],
+    )
+    report_stat = verify_contract(ir_stat)
+    assert report_stat.status == "VERIFIED_CLEAN"
+    assert report_stat.conflicts == []
+    assert report_stat.worst_case_traps == []
+
+    # Verify currency resolves to GBP from the rent-bearing term (not HKD default)
+    from src.z3_engine import _extract_base_terms
+    _, rent, _, currency = _extract_base_terms(ir_stat)
+    assert rent == 1000.0
+    assert currency == "GBP"
+
+    # Real daily percentage trap (NOT annual base rate) MUST still be caught
+    ir_real_trap = TenancyContractIR(
+        contract_title="Commercial Uncapped Daily Pct Trap",
+        terms=[_base_term(rent=20000.0, duration=12, deposit_months=2.0)],
+        late_payment_rules=[
+            LatePaymentClause(
+                ref=_ref("Clause 8.1", 2, "Uncapped daily late fee of 1% of monthly rent per day after 3 grace days."),
+                grace_period_days=3,
+                daily_late_fee_percent=1.0,
+                max_late_fee_cap=None,
+            )
+        ],
+    )
+    report_trap = verify_contract(ir_real_trap)
+    assert report_trap.status == "FINANCIAL_TRAP_WARNING"
+    assert len(report_trap.worst_case_traps) == 1
+    assert report_trap.worst_case_traps[0].calculated_loss == 5400.0

@@ -128,28 +128,34 @@ class GeminiLLMClient:
         max_transient_retries: int | None = None,
         retry_base_delay_sec: float | None = None,
         http_timeout_ms: int | None = None,
+        disable_failover: bool = False,
         client: Any | None = None,
     ) -> None:
         resolved_model = model_name or os.getenv("MODEL_NAME") or MODEL_NAME
         self.model_name: str = resolved_model
+        self.disable_failover: bool = bool(disable_failover)
 
-        if fallback_model_name is not None:
-            raw_fallback = fallback_model_name.strip()
-        elif os.getenv("FALLBACK_MODEL_NAME") is not None:
-            raw_fallback = os.getenv("FALLBACK_MODEL_NAME", "").strip()
-        elif self.model_name == MODEL_NAME:
-            raw_fallback = FALLBACK_MODEL_NAME.strip()
+        if self.disable_failover:
+            self.fallback_model_name: str | None = None
+            self.model_chain: list[str] = [self.model_name]
         else:
-            raw_fallback = resolve_default_fallback_model(self.model_name)
+            if fallback_model_name is not None:
+                raw_fallback = fallback_model_name.strip()
+            elif os.getenv("FALLBACK_MODEL_NAME") is not None:
+                raw_fallback = os.getenv("FALLBACK_MODEL_NAME", "").strip()
+            elif self.model_name == MODEL_NAME:
+                raw_fallback = FALLBACK_MODEL_NAME.strip()
+            else:
+                raw_fallback = resolve_default_fallback_model(self.model_name)
 
-        self.fallback_model_name: str | None = (
-            raw_fallback if (raw_fallback and raw_fallback != self.model_name) else None
-        )
-        self.model_chain: list[str] = self._build_model_chain(
-            primary=self.model_name,
-            fallback=self.fallback_model_name,
-            extra_fallbacks=extra_fallback_models,
-        )
+            self.fallback_model_name = (
+                raw_fallback if (raw_fallback and raw_fallback != self.model_name) else None
+            )
+            self.model_chain = self._build_model_chain(
+                primary=self.model_name,
+                fallback=self.fallback_model_name,
+                extra_fallbacks=extra_fallback_models,
+            )
         self.total_deadline_sec: float = (
             42.0 if total_deadline_sec is None else max(5.0, float(total_deadline_sec))
         )

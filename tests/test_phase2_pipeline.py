@@ -840,3 +840,109 @@ def test_llm_client_fast_flash_lite_prioritized_ahead_of_slow_hydrogen_when_chai
     ir, _, _, _ = llm_client.extract_structured_ir("sys", "usr")
     assert isinstance(ir, TenancyContractIR)
     assert llm_client.last_used_model == "gemini-3.1-flash-lite"
+
+
+def test_blank_template_with_flat_fees_passes_completeness_and_returns_incomplete_template() -> None:
+    """Blank $___ template listing $25 NSF / $100 late fee must not crash check_ir_completeness."""
+    blank_text = (
+        "[PAGE 1]\n"
+        "RESIDENTIAL TENANCY AGREEMENT (TEMPLATE)\n"
+        "Monthly rent shall be $_______________ per month.\n"
+        "Security deposit of $_______________ payable upon signing.\n"
+        "A returned check (NSF) fee of $25 will apply. Late fee of $10 per day capped at $100.00 maximum.\n"
+        "Early termination (* delete whichever is not applicable):\n"
+        "(a) Tenant may break lease with 1 month notice after _____ [specify month].\n"
+    )
+    pages = parse_text_content(blank_text)
+    pii_result = run_pii_shield(pages)
+
+    blank_ir = TenancyContractIR(
+        contract_title="Blank Residential Lease Template",
+        terms=[
+            TermClause(
+                ref=ClauseRef(clause_id="Term", page_number=1, quote="Monthly rent shall be $_______________ per month."),
+                monthly_rent=None,
+                currency="USD",
+            )
+        ],
+        exit_rules=[
+            ExitRuleClause(
+                ref=ClauseRef(
+                    clause_id="Break",
+                    page_number=1,
+                    quote="Tenant may break lease with 1 month notice after _____ [specify month].",
+                ),
+                rule_type="break_clause",
+                allow_termination=True,
+                required_notice_days=30,
+            ),
+            ExitRuleClause(
+                ref=ClauseRef(
+                    clause_id="LockIn",
+                    page_number=1,
+                    quote="No termination before Month 12 (* delete whichever is not applicable).",
+                ),
+                rule_type="lock_in",
+                applies_before_month=12,
+                allow_termination=False,
+            ),
+        ],
+    )
+
+    # Must NOT raise IRCompletenessError
+    check_ir_completeness(pii_result.masked_text, blank_ir)
+
+    fake_sdk = _FakeGenAIClient([_make_response(blank_ir.model_dump_json(), 120, 60)])
+    llm_client = GeminiLLMClient(client=fake_sdk)
+    ir, _ = formalize_contract(pii_result=pii_result, llm_client=llm_client)
+    assert ir.is_unfilled_template is True
+    assert "blank_currency_slot" in ir.template_indicators
+    assert "mutually_exclusive_option" in ir.template_indicators
+
+    report = run_z3_verification(ir)
+    assert report.status == "INCOMPLETE_TEMPLATE"
+    assert report.conflicts == []
+
+
+def test_filled_lease_missing_rent_c02_regression_still_raises_completeness_error() -> None:
+    """Filled lease with explicit concrete rent text (C02 regression) must still reject null rent."""
+    filled_text = (
+        "[PAGE 1]\n"
+        "Monthly Rent: HKD 15,000 payable on the 1st of each month.\n"
+        "Security Deposit: 2 months rent (HKD 30,000).\n"
+    )
+    empty_ir = TenancyContractIR(contract_title="Filled Lease Missing Rent", terms=[])
+    with pytest.raises(IRCompletenessError, match="monthly_rent"):
+        check_ir_completeness(filled_text, empty_ir)
+
+
+def test_llm_client_disable_failover_never_switches_model(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """When disable_failover=True, persistent 503 never falls back to another model."""
+    monkeypatch.setattr("src.llm_client.time.sleep", lambda _sec: None)
+    monkeypatch.setenv("FALLBACK_MODEL_NAME", "gemini-4-hydrogen")
+
+    fake_sdk = _FakeGenAIClient(
+        [
+            RuntimeError("503 UNAVAILABLE"),
+            RuntimeError("503 UNAVAILABLE"),
+            _make_response(_sample_3_ir().model_dump_json(), prompt_tokens=100, candidate_tokens=50),
+        ]
+    )
+    llm_client = GeminiLLMClient(
+        model_name="gemini-3.5-flash-lite",
+        extra_fallback_models=["gemini-3.1-flash-lite", "gemini-4-hydrogen"],
+        disable_failover=True,
+        max_transient_retries=1,
+        client=fake_sdk,
+    )
+    assert llm_client.model_chain == ["gemini-3.5-flash-lite"]
+    assert llm_client.fallback_model_name is None
+
+    with pytest.raises(LLMClientError):
+        llm_client.extract_structured_ir("sys", "usr")
+    assert [c["model"] for c in fake_sdk.models.calls] == [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite",
+    ]

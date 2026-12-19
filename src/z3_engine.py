@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import time
 from typing import Dict, List, Optional, Tuple
 
@@ -18,10 +19,38 @@ from src.schemas import (
     ExitRuleClause,
     LatePaymentClause,
     TenancyContractIR,
+    TermClause,
     TrapFinding,
     VerificationReport,
     WhatIfResult,
 )
+
+# Statutory annual base-rate interest (e.g., "3% above the Bank of England's base rate")
+# must not be interpreted as a daily late-fee percentage (which would imply >1000%/year).
+_ANNUAL_BASE_RATE_RE = re.compile(
+    r"\b(?:per\s+annum|p\.a\.|per\s+centum\s+per\s+annum|annual\s+base\s+rate|"
+    r"base\s+lending\s+rate|base\s+rate|bank\s+of\s+england)\b",
+    re.IGNORECASE,
+)
+_EXPLICIT_DAILY_PCT_RE = re.compile(
+    r"(?:%\s*(?:per\s+day|daily|a\s+day)|\bper\s+day\b\s*interest|\bdaily\s+(?:late\s+)?(?:fee|penalty|interest)\s+of\s+\d)",
+    re.IGNORECASE,
+)
+_STATUTORY_PERIODIC_RE = re.compile(
+    r"\b(?:statutory\s+periodic|month[\s-]to[\s-]month|periodic\s+tenancy|"
+    r"section\s+5\(2\)|entitled\s+to\s+be\s+granted|rental\s+period\s+to\s+rental\s+period)\b",
+    re.IGNORECASE,
+)
+_LANDLORD_ON_TENANT_BREACH_RE = re.compile(
+    r"if\s+the\s+tenant\s+(?:fails|breaches|defaults).*?landlord\s+may.{0,120}?terminat",
+    re.IGNORECASE | re.DOTALL,
+)
+_TENANT_ON_LANDLORD_BREACH_RE = re.compile(
+    r"if\s+the\s+landlord\s+(?:fails|breaches|defaults).*?tenant\s+may.{0,120}?terminat",
+    re.IGNORECASE | re.DOTALL,
+)
+_BLANK_DATE_QUOTE_RE = re.compile(r"(?:_{3,}|\[specify[^\]]*\])", re.IGNORECASE)
+_WITNESS_MONTH_RE = re.compile(r"\bMonth\s+(\d+)\b", re.IGNORECASE)
 
 
 def z3_real_to_float(val: object) -> float:
@@ -46,27 +75,53 @@ def _to_real(val: float | int) -> z3.RatNumRef:
     return z3.RealVal(f"{float(val):.10f}")
 
 
+def _first_positive_rent_term(ir: TenancyContractIR) -> Optional[TermClause]:
+    """Return the first TermClause with a strictly positive monthly_rent, if any."""
+    for term in ir.terms:
+        if term.monthly_rent is not None and term.monthly_rent > 0:
+            return term
+    return None
+
+
 def _extract_base_terms(ir: TenancyContractIR) -> Tuple[int, float, float, str]:
     """Extract lease duration, monthly rent, deposit months, and currency with safe fallbacks."""
     lease_duration: Optional[int] = None
     monthly_rent: Optional[float] = None
     deposit_months: Optional[float] = None
     deposit_amount: Optional[float] = None
-    currency: Optional[str] = None
+    currency_from_rent: Optional[str] = None
+    currency_from_deposit: Optional[str] = None
+    non_default_currency: Optional[str] = None
+    first_currency: Optional[str] = None
 
     # Prefer the first POSITIVE value: the LLM may split terms across several entries and
     # emit 0 placeholders on some, which must not shadow the real figure on a later entry.
     for term in ir.terms:
         if lease_duration is None and term.lease_duration_months is not None and term.lease_duration_months > 0:
             lease_duration = term.lease_duration_months
+        if term.currency:
+            if first_currency is None:
+                first_currency = term.currency
+            if non_default_currency is None and term.currency.upper() != DEFAULT_CURRENCY:
+                non_default_currency = term.currency
         if monthly_rent is None and term.monthly_rent is not None and term.monthly_rent > 0:
             monthly_rent = term.monthly_rent
+            if term.currency:
+                currency_from_rent = term.currency
         if deposit_months is None and term.security_deposit_months is not None and term.security_deposit_months > 0:
             deposit_months = term.security_deposit_months
         if deposit_amount is None and term.security_deposit_amount is not None and term.security_deposit_amount > 0:
             deposit_amount = term.security_deposit_amount
-        if currency is None and term.currency:
-            currency = term.currency
+            if term.currency:
+                currency_from_deposit = term.currency
+
+    currency = (
+        currency_from_rent
+        or currency_from_deposit
+        or non_default_currency
+        or first_currency
+        or DEFAULT_CURRENCY
+    )
 
     # Derive deposit months from an absolute deposit amount when only the amount is stated.
     if deposit_months is None and deposit_amount is not None and monthly_rent:
@@ -76,7 +131,7 @@ def _extract_base_terms(ir: TenancyContractIR) -> Tuple[int, float, float, str]:
         lease_duration if lease_duration is not None and lease_duration > 0 else DEFAULT_LEASE_DURATION_MONTHS,
         float(monthly_rent) if monthly_rent is not None and monthly_rent >= 0 else 0.0,
         float(deposit_months) if deposit_months is not None and deposit_months >= 0 else 0.0,
-        currency or DEFAULT_CURRENCY,
+        currency,
     )
 
 
@@ -102,11 +157,41 @@ def _financial_month_window(rule: ExitRuleClause, lease_duration: int) -> Tuple[
     return start, end
 
 
+def _is_annual_base_rate_interest(rule: LatePaymentClause) -> bool:
+    """Return True when quote states annual central-bank/base-rate interest rather than a daily % fee."""
+    quote = rule.ref.quote or ""
+    if not _ANNUAL_BASE_RATE_RE.search(quote):
+        return False
+    return not bool(_EXPLICIT_DAILY_PCT_RE.search(quote))
+
+
+def _is_blank_unconfigured_exit_rule(rule: ExitRuleClause) -> bool:
+    """Return True when an exit rule has blank date/month placeholders and no extracted bounds."""
+    return (
+        rule.applies_from_month is None
+        and rule.applies_before_month is None
+        and bool(_BLANK_DATE_QUOTE_RE.search(rule.ref.quote or ""))
+    )
+
+
+def _is_asymmetric_breach_pair(r1: ExitRuleClause, r2: ExitRuleClause) -> bool:
+    """Return True when two rules are distinct for-cause breach remedies by opposite parties."""
+    q1 = r1.ref.quote or ""
+    q2 = r2.ref.quote or ""
+    l1 = bool(_LANDLORD_ON_TENANT_BREACH_RE.search(q1))
+    t1 = bool(_TENANT_ON_LANDLORD_BREACH_RE.search(q1))
+    l2 = bool(_LANDLORD_ON_TENANT_BREACH_RE.search(q2))
+    t2 = bool(_TENANT_ON_LANDLORD_BREACH_RE.search(q2))
+    return (l1 and t2 and not (t1 or l2)) or (t1 and l2 and not (l1 or t2))
+
+
 def _daily_late_rate(rule: LatePaymentClause, monthly_rent: float) -> Optional[float]:
     """Compute daily late fee amount from fixed daily amount or daily percentage of rent."""
     if rule.daily_late_fee_amount is not None:
         return float(rule.daily_late_fee_amount)
     if rule.daily_late_fee_percent is not None and monthly_rent > 0:
+        if _is_annual_base_rate_interest(rule):
+            return None
         return float(monthly_rent) * float(rule.daily_late_fee_percent) / 100.0
     return None
 
@@ -145,8 +230,14 @@ def detect_conflicts(ir: TenancyContractIR) -> List[ConflictFinding]:
         return f"CONF-{counter:02d}"
 
     # 1. LOCK_IN_VS_BREAK_CLAUSE
-    break_candidates = [r for r in ir.exit_rules if r.allow_termination is True]
-    lock_candidates = [r for r in ir.exit_rules if r.allow_termination is False]
+    break_candidates = [
+        r for r in ir.exit_rules
+        if r.allow_termination is True and not _is_blank_unconfigured_exit_rule(r)
+    ]
+    lock_candidates = [
+        r for r in ir.exit_rules
+        if r.allow_termination is False and not _is_blank_unconfigured_exit_rule(r)
+    ]
     for b_idx, brk in enumerate(break_candidates):
         b_start, b_end = _rule_month_window(brk, lease_duration)
         for l_idx, lck in enumerate(lock_candidates):
@@ -159,6 +250,7 @@ def detect_conflicts(ir: TenancyContractIR) -> List[ConflictFinding]:
             witness_m = overlap_start
             s = z3.Solver()
             s.set(unsat_core=True)
+            s.set("core.minimize", True)
             exit_month = z3.Int("exit_month")
             can_terminate = z3.Bool("can_terminate")
             s.add(exit_month == witness_m)
@@ -216,6 +308,7 @@ def detect_conflicts(ir: TenancyContractIR) -> List[ConflictFinding]:
 
             s = z3.Solver()
             s.set(unsat_core=True)
+            s.set("core.minimize", True)
             exit_month = z3.Int("exit_month")
             refund_ratio = z3.Real("refund_ratio")
             s.add(exit_month == witness_m)
@@ -255,11 +348,16 @@ def detect_conflicts(ir: TenancyContractIR) -> List[ConflictFinding]:
                 )
 
     # 3. NOTICE_PERIOD_CONFLICT
-    notice_exit_rules = [r for r in ir.exit_rules if r.required_notice_days is not None]
+    notice_exit_rules = [
+        r for r in ir.exit_rules
+        if r.required_notice_days is not None and not _is_blank_unconfigured_exit_rule(r)
+    ]
     for i in range(len(notice_exit_rules)):
         for j in range(i + 1, len(notice_exit_rules)):
             r1 = notice_exit_rules[i]
             r2 = notice_exit_rules[j]
+            if _is_asymmetric_breach_pair(r1, r2):
+                continue
             d1 = int(r1.required_notice_days or 0)
             d2 = int(r2.required_notice_days or 0)
             if d1 == d2:
@@ -285,6 +383,7 @@ def detect_conflicts(ir: TenancyContractIR) -> List[ConflictFinding]:
             witness_m = overlap_start
             s = z3.Solver()
             s.set(unsat_core=True)
+            s.set("core.minimize", True)
             exit_month = z3.Int("exit_month")
             notice_days = z3.Int("notice_days")
             s.add(exit_month == witness_m)
@@ -337,6 +436,7 @@ def detect_conflicts(ir: TenancyContractIR) -> List[ConflictFinding]:
 
             s = z3.Solver()
             s.set(unsat_core=True)
+            s.set("core.minimize", True)
             notice_days = z3.Int("renewal_opt_out_notice_days")
             lbl_low = f"{low_rule.ref.clause_id} [opt_out_{d_low}d_{i}]"
             lbl_high = f"{high_rule.ref.clause_id} [opt_out_{d_high}d_{j}]"
@@ -372,6 +472,7 @@ def detect_conflicts(ir: TenancyContractIR) -> List[ConflictFinding]:
 
             s = z3.Solver()
             s.set(unsat_core=True)
+            s.set("core.minimize", True)
             inc = z3.Real("rent_increase_percent")
             lbl_inc = f"{r_inc.ref.clause_id} [rent_increase_{i_idx}]"
             lbl_cap = f"{r_cap.ref.clause_id} [rent_cap_{c_idx}]"
@@ -410,6 +511,7 @@ def detect_conflicts(ir: TenancyContractIR) -> List[ConflictFinding]:
         if lp.max_late_fee_cap is not None
     ]
 
+    rent_term = _first_positive_rent_term(ir)
     for r_idx, lp_rate, daily_rate in rate_rules:
         # A single self-capped clause defines min(raw_fee, cap), which is valid.
         if lp_rate.max_late_fee_cap is not None:
@@ -422,23 +524,57 @@ def detect_conflicts(ir: TenancyContractIR) -> List[ConflictFinding]:
                 continue
             cap_val = float(lp_cap.max_late_fee_cap or 0.0)
             witness_days = DEFAULT_LATE_WINDOW_DAYS
+            chargeable = witness_days - grace
 
             s = z3.Solver()
             s.set(unsat_core=True)
+            s.set("core.minimize", True)
             late_d = z3.Int("late_days")
             accrued_fee = z3.Real("accrued_fee")
             s.add(late_d == witness_days)
 
             lbl_rate = f"{lp_rate.ref.clause_id} [daily_late_fee_{r_idx}]"
             lbl_cap = f"{lp_cap.ref.clause_id} [late_fee_cap_{c_idx}]"
-            c_rate = accrued_fee == _to_real(daily_rate) * z3.ToReal(late_d - grace)
             c_cap = accrued_fee <= _to_real(cap_val)
-            s.assert_and_track(c_rate, lbl_rate)
-            s.assert_and_track(c_cap, lbl_cap)
+
+            use_symbolic_rent = (
+                lp_rate.daily_late_fee_amount is None
+                and lp_rate.daily_late_fee_percent is not None
+                and rent_term is not None
+            )
+            if use_symbolic_rent and rent_term is not None:
+                monthly_rent_sym = z3.Real("monthly_rent")
+                pct = float(lp_rate.daily_late_fee_percent or 0.0)
+                lbl_rent = f"{rent_term.ref.clause_id} [monthly_rent]"
+                c_rent = monthly_rent_sym == _to_real(float(rent_term.monthly_rent or 0.0))
+                c_rate = (
+                    accrued_fee
+                    == monthly_rent_sym * _to_real(pct / 100.0) * z3.ToReal(late_d - grace)
+                )
+                s.assert_and_track(c_rent, lbl_rent)
+                s.assert_and_track(c_rate, lbl_rate)
+                s.assert_and_track(c_cap, lbl_cap)
+                involved_refs = _dedup_clauses([rent_term.ref, lp_rate.ref, lp_cap.ref])
+                proof_str = (
+                    f"witness(late_days == {witness_days}): "
+                    f"monthly_rent == {float(rent_term.monthly_rent or 0.0):.2f} "
+                    f"AND accrued_fee == monthly_rent * {pct / 100.0:.6f} * ({witness_days} - {grace}) "
+                    f"AND accrued_fee <= {cap_val:.2f} -> UNSAT"
+                )
+            else:
+                c_rate = accrued_fee == _to_real(daily_rate) * z3.ToReal(late_d - grace)
+                s.assert_and_track(c_rate, lbl_rate)
+                s.assert_and_track(c_cap, lbl_cap)
+                involved_refs = _dedup_clauses([lp_rate.ref, lp_cap.ref])
+                proof_str = (
+                    f"witness(late_days == {witness_days}): "
+                    f"accrued_fee == {daily_rate:.2f} * ({witness_days} - {grace}) "
+                    f"AND accrued_fee <= {cap_val:.2f} -> UNSAT"
+                )
 
             if s.check() == z3.unsat:
                 core_labels = [str(c) for c in s.unsat_core()]
-                total_30 = daily_rate * (witness_days - grace)
+                total_30 = daily_rate * chargeable
                 findings.append(
                     ConflictFinding(
                         conflict_id=next_id(),
@@ -449,12 +585,8 @@ def detect_conflicts(ir: TenancyContractIR) -> List[ConflictFinding]:
                             f"exceeding cap of {currency} {cap_val:,.2f}"
                         ),
                         unsat_core_labels=core_labels,
-                        involved_clauses=_dedup_clauses([lp_rate.ref, lp_cap.ref]),
-                        z3_formal_proof=(
-                            f"witness(late_days == {witness_days}): "
-                            f"accrued_fee == {daily_rate:.2f} * ({witness_days} - {grace}) "
-                            f"AND accrued_fee <= {cap_val:.2f} -> UNSAT"
-                        ),
+                        involved_clauses=involved_refs,
+                        z3_formal_proof=proof_str,
                     )
                 )
 
@@ -470,6 +602,7 @@ def detect_conflicts(ir: TenancyContractIR) -> List[ConflictFinding]:
 
             s = z3.Solver()
             s.set(unsat_core=True)
+            s.set("core.minimize", True)
             cap_var = z3.Real("max_late_fee_cap")
             lbl1 = f"{lp1.ref.clause_id} [late_fee_cap_{idx1}]"
             lbl2 = f"{lp2.ref.clause_id} [late_fee_cap_{idx2}]"
@@ -505,6 +638,7 @@ def detect_conflicts(ir: TenancyContractIR) -> List[ConflictFinding]:
 
             s = z3.Solver()
             s.set(unsat_core=True)
+            s.set("core.minimize", True)
             daily_var = z3.Real("daily_late_rate")
             lbl1 = f"{lp1.ref.clause_id} [daily_rate_{idx1}]"
             lbl2 = f"{lp2.ref.clause_id} [daily_rate_{idx2}]"
@@ -641,6 +775,10 @@ def find_worst_case_traps(
         if ren.auto_renew is not True:
             continue
         inc_pct = float(ren.rent_increase_percent or 0.0)
+        # Statutory periodic / month-to-month continuations or tenant-optional statutory
+        # renewal entitlements without a rent increase are not fixed-term lock-in traps.
+        if inc_pct <= 0 and _STATUTORY_PERIODIC_RE.search(ren.ref.quote or ""):
+            continue
         opt_out = ren.opt_out_notice_days
         is_renewal_trap = (opt_out is None) or (opt_out >= 60) or (inc_pct > 0)
         if not is_renewal_trap:
@@ -811,11 +949,86 @@ def simulate_what_if(
     )
 
 
+def _candidate_witness_months(
+    ir: TenancyContractIR,
+    conflicts: List[ConflictFinding],
+    lease_duration: int,
+) -> List[int]:
+    """Collect deterministic witness months to run joint minimal UNSAT core extraction."""
+    candidates: List[int] = []
+    for conflict in conflicts:
+        match = _WITNESS_MONTH_RE.search(conflict.witness_scenario or "")
+        if match:
+            m_val = int(match.group(1))
+            if 1 <= m_val <= max(1, lease_duration) and m_val not in candidates:
+                candidates.append(m_val)
+
+    for rule in ir.exit_rules:
+        if rule.applies_from_month is not None and rule.applies_from_month not in candidates:
+            candidates.append(int(rule.applies_from_month))
+        if rule.applies_before_month is not None:
+            m_before = max(1, int(rule.applies_before_month) - 1)
+            if m_before not in candidates:
+                candidates.append(m_before)
+
+    if 1 not in candidates:
+        candidates.append(1)
+    return candidates
+
+
 def verify_contract(ir: TenancyContractIR) -> VerificationReport:
-    """Run full Mode A conflict detection + Mode B worst-case trap synthesis."""
+    """Run full Mode A conflict detection (with joint minimal UNSAT core) + Mode B trap synthesis."""
     t_start = time.perf_counter()
 
+    if ir.is_unfilled_template:
+        candidate_conflicts = detect_conflicts(ir)
+        template_option_refs: List[ClauseRef] = list(ir.unverified_ambiguous_clauses)
+        for conflict in candidate_conflicts:
+            template_option_refs.extend(conflict.involved_clauses)
+        ambiguous_clauses = _dedup_clauses(template_option_refs)
+        traps = find_worst_case_traps(ir, has_conflicts=False)
+        elapsed_ms = round((time.perf_counter() - t_start) * 1000.0, 3)
+        return VerificationReport(
+            status="INCOMPLETE_TEMPLATE",
+            conflicts=[],
+            worst_case_traps=traps,
+            ambiguous_clauses=ambiguous_clauses,
+            minimal_unsat_core_labels=[],
+            minimal_unsat_core_clauses=[],
+            template_indicators=list(ir.template_indicators),
+            z3_solve_time_ms=elapsed_ms,
+        )
+
+    lease_duration, _, _, _ = _extract_base_terms(ir)
     conflicts = detect_conflicts(ir)
+
+    # Wire extract_minimal_unsat_core() directly into the main verification path.
+    minimal_core_labels: List[str] = []
+    minimal_core_clauses: List[ClauseRef] = []
+    for witness_m in _candidate_witness_months(ir, conflicts, lease_duration):
+        is_joint_unsat, core_labels, core_clauses = extract_minimal_unsat_core(
+            ir, exit_month_val=witness_m
+        )
+        if is_joint_unsat:
+            minimal_core_labels = core_labels
+            minimal_core_clauses = core_clauses
+            break
+
+    if minimal_core_labels and conflicts:
+        core_str = ", ".join(minimal_core_labels)
+        updated_conflicts: List[ConflictFinding] = []
+        for idx, conflict in enumerate(conflicts):
+            if idx == 0 and "joint_minimal_core=" not in conflict.z3_formal_proof:
+                conflict = conflict.model_copy(
+                    update={
+                        "z3_formal_proof": (
+                            f"{conflict.z3_formal_proof}; joint_minimal_core=[{core_str}]"
+                        )
+                    }
+                )
+            updated_conflicts.append(conflict)
+        conflicts = updated_conflicts
+
     traps = find_worst_case_traps(ir, has_conflicts=bool(conflicts))
 
     elapsed_ms = round((time.perf_counter() - t_start) * 1000.0, 3)
@@ -832,6 +1045,9 @@ def verify_contract(ir: TenancyContractIR) -> VerificationReport:
         conflicts=conflicts,
         worst_case_traps=traps,
         ambiguous_clauses=list(ir.unverified_ambiguous_clauses),
+        minimal_unsat_core_labels=minimal_core_labels,
+        minimal_unsat_core_clauses=minimal_core_clauses,
+        template_indicators=list(ir.template_indicators),
         z3_solve_time_ms=elapsed_ms,
     )
 
@@ -848,6 +1064,7 @@ def extract_minimal_unsat_core(
     minimal unsatisfiable subset of `ClauseRef` citations.
     """
     lease_duration, monthly_rent, _, _ = _extract_base_terms(ir)
+    rent_term = _first_positive_rent_term(ir)
     s = z3.Solver()
     s.set(unsat_core=True)
     s.set("core.minimize", True)
@@ -855,13 +1072,18 @@ def extract_minimal_unsat_core(
     exit_month = z3.Int("exit_month")
     can_terminate = z3.Bool("can_terminate")
     notice_days = z3.Int("notice_days")
+    renewal_opt_out_days = z3.Int("renewal_opt_out_notice_days")
     refund_ratio = z3.Real("refund_ratio")
     rent_inc = z3.Real("rent_increase_percent")
     late_fee_30d = z3.Real("late_fee_30d")
+    late_fee_cap = z3.Real("max_late_fee_cap")
+    monthly_rent_sym = z3.Real("monthly_rent")
 
     s.add(exit_month == int(exit_month_val))
     s.add(notice_days >= 0)
+    s.add(renewal_opt_out_days >= 0)
     s.add(refund_ratio >= _to_real(0.0), refund_ratio <= _to_real(1.0))
+    s.add(monthly_rent_sym > 0)
 
     label_to_ref: Dict[str, ClauseRef] = {}
     track_idx = 0
@@ -873,7 +1095,17 @@ def extract_minimal_unsat_core(
         label_to_ref[lbl] = ref
         s.assert_and_track(expr, lbl)
 
+    if rent_term is not None:
+        track(
+            monthly_rent_sym == _to_real(float(rent_term.monthly_rent or 0.0)),
+            rent_term.ref,
+            "monthly_rent",
+        )
+
+    notice_rules_list: List[ExitRuleClause] = []
     for rule in ir.exit_rules:
+        if _is_blank_unconfigured_exit_rule(rule):
+            continue
         r_start, r_end = _rule_month_window(rule, lease_duration)
         in_win = z3.And(exit_month >= r_start, exit_month < r_end)
         if rule.allow_termination is True:
@@ -893,12 +1125,25 @@ def extract_minimal_unsat_core(
             )
 
         if rule.required_notice_days is not None:
-            req_d = int(rule.required_notice_days)
+            notice_rules_list.append(rule)
+
+    # Skip notice constraints only when ALL notice exit rules are an asymmetric breach pair.
+    skip_asymmetric_notice = (
+        len(notice_rules_list) == 2
+        and _is_asymmetric_breach_pair(notice_rules_list[0], notice_rules_list[1])
+    )
+    if not skip_asymmetric_notice:
+        for rule in notice_rules_list:
+            r_start, r_end = _rule_month_window(rule, lease_duration)
+            in_win = z3.And(exit_month >= r_start, exit_month < r_end)
+            req_d = int(rule.required_notice_days or 0)
             if rule.allow_termination is True:
                 track(z3.Implies(in_win, notice_days == req_d), rule.ref, f"notice_{req_d}d")
             else:
                 track(z3.Implies(in_win, notice_days >= req_d), rule.ref, f"min_notice_{req_d}d")
 
+    renewal_notice_vals = [int(r.opt_out_notice_days) for r in ir.renewal_rules if r.opt_out_notice_days is not None]
+    min_ren_notice = min(renewal_notice_vals) if renewal_notice_vals else None
     for ren in ir.renewal_rules:
         if ren.rent_increase_percent is not None:
             track(rent_inc == _to_real(float(ren.rent_increase_percent)), ren.ref, "rent_inc")
@@ -908,22 +1153,41 @@ def extract_minimal_unsat_core(
                 ren.ref,
                 "rent_cap",
             )
+        if ren.opt_out_notice_days is not None and min_ren_notice is not None:
+            d_val = int(ren.opt_out_notice_days)
+            if d_val == min_ren_notice:
+                track(renewal_opt_out_days == d_val, ren.ref, f"opt_out_{d_val}d")
+            else:
+                track(renewal_opt_out_days >= d_val, ren.ref, f"opt_out_{d_val}d")
 
     for lp in ir.late_payment_rules:
         rate = _daily_late_rate(lp, monthly_rent)
         grace = max(0, int(lp.grace_period_days or 0))
         chargeable = max(0, DEFAULT_LATE_WINDOW_DAYS - grace)
-        if rate is not None and rate > 0 and chargeable > 0:
+        is_pct_uncapped = (
+            lp.daily_late_fee_amount is None
+            and lp.daily_late_fee_percent is not None
+            and lp.max_late_fee_cap is None
+            and not _is_annual_base_rate_interest(lp)
+            and rent_term is not None
+            and chargeable > 0
+        )
+        if is_pct_uncapped:
+            pct = float(lp.daily_late_fee_percent or 0.0)
+            track(
+                late_fee_30d == monthly_rent_sym * _to_real(pct / 100.0) * _to_real(chargeable),
+                lp.ref,
+                "late_fee_pct",
+            )
+        elif rate is not None and rate > 0 and chargeable > 0:
             projected = rate * chargeable
             if lp.max_late_fee_cap is not None:
                 projected = min(projected, max(0.0, float(lp.max_late_fee_cap)))
             track(late_fee_30d == _to_real(projected), lp.ref, "late_fee")
         elif lp.max_late_fee_cap is not None:
-            track(
-                late_fee_30d <= _to_real(max(0.0, float(lp.max_late_fee_cap))),
-                lp.ref,
-                "late_cap",
-            )
+            cap_val = max(0.0, float(lp.max_late_fee_cap))
+            track(late_fee_30d <= _to_real(cap_val), lp.ref, "late_cap")
+            track(late_fee_cap == _to_real(cap_val), lp.ref, "late_cap_eq")
 
     if s.check() != z3.unsat:
         return False, [], []

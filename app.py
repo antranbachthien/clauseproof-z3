@@ -503,6 +503,7 @@ code, pre {
 }
 
 .cp-verdict-red { border-left-color: var(--red-ink); }
+.cp-verdict-navy { border-left-color: #475569; }
 .cp-verdict-amber { border-left-color: var(--amber-ink); }
 .cp-verdict-green { border-left-color: var(--green-ink); }
 
@@ -1368,6 +1369,10 @@ def _render_verdict_header(
         verdict_cls = "cp-verdict-red"
         pill_cls = "cp-pill-red"
         status_label = "CRITICAL CONFLICT"
+    elif report.status == "INCOMPLETE_TEMPLATE":
+        verdict_cls = "cp-verdict-navy"
+        pill_cls = "cp-pill-navy"
+        status_label = "INCOMPLETE TEMPLATE"
     elif report.status == "FINANCIAL_TRAP_WARNING":
         verdict_cls = "cp-verdict-amber"
         pill_cls = "cp-pill-amber"
@@ -1429,7 +1434,40 @@ def _render_risk_report_tab(
     conflict_cards = [c for c in cards if c.get("category") == "CONFLICT"]
     trap_cards = [c for c in cards if c.get("category") == "FINANCIAL_TRAP"]
     ambiguous_cards = [c for c in cards if c.get("category") == "AMBIGUOUS_CLAUSE"]
+    template_cards = [c for c in cards if c.get("category") == "INCOMPLETE_TEMPLATE"]
     clean_cards = [c for c in cards if c.get("category") == "VERIFIED_CLEAN"]
+
+    if report.status == "INCOMPLETE_TEMPLATE":
+        indicators = list(report.template_indicators or ir.template_indicators)
+        indicators_text = ", ".join(indicators) if indicators else "blank core financial fields"
+        tmpl_card = template_cards[0] if template_cards else {
+            "id": "TMPL-01",
+            "title": "Unfilled Lease Template — Complete Blank Fields Before Signing",
+            "plain_explanation": (
+                f"Detected unfilled template indicator(s): {indicators_text}. "
+                "Complete monthly rent, deposit, lease dates, and delete inapplicable optional "
+                "clauses before running formal Z3 conflict verification."
+            ),
+        }
+        st.markdown(
+            f"""
+            <div class="cp-group-header">
+                <span class="cp-group-title">Template Completeness Notice</span>
+            </div>
+            <div class="cp-audit-card cp-audit-navy">
+                <div class="cp-audit-head">
+                    <span class="cp-pill cp-pill-navy">INCOMPLETE TEMPLATE</span>
+                    <span class="cp-audit-id">{html.escape(str(tmpl_card.get('id', 'TMPL-01')))}</span>
+                </div>
+                <div class="cp-audit-title">{html.escape(str(tmpl_card.get('title', '')))}</div>
+                <div class="cp-audit-meta">
+                    <strong>Detected Signals:</strong> <span class="cp-mono">{html.escape(indicators_text)}</span>
+                </div>
+                <div class="cp-audit-body">{html.escape(str(tmpl_card.get('plain_explanation', '')))}</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
     if conflict_cards:
         st.markdown(
@@ -1557,7 +1595,10 @@ def _render_risk_report_tab(
             _render_clause_quotes(card.get("citations", []))
 
     if report.status == "VERIFIED_CLEAN" or (
-        not conflict_cards and not trap_cards and not ambiguous_cards
+        report.status != "INCOMPLETE_TEMPLATE"
+        and not conflict_cards
+        and not trap_cards
+        and not ambiguous_cards
     ):
         st.markdown(
             """

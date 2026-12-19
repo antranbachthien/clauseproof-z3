@@ -374,3 +374,43 @@ def test_builtin_samples_use_bundled_ir_without_api_key_and_bypass_calls_live(mo
     assert rerun.status_code == 200
     assert rerun.json()["telemetry"]["ir_source"] == "live_gemini"
     assert stub.calls == 1
+
+
+def test_verify_returns_incomplete_template_and_core_audit_logs(monkeypatch):
+    # Blank template upload -> INCOMPLETE_TEMPLATE with [TMPL] audit entry
+    blank_ir = TenancyContractIR(
+        contract_title="Blank Template Agreement",
+        terms=[],
+    )
+    stub_blank = _StubLLMClient(ir=blank_ir)
+    monkeypatch.setattr(api, "_build_llm_client", lambda **kwargs: stub_blank)
+    client = TestClient(api.app)
+
+    blank_txt = (
+        "--- PAGE 1 ---\n"
+        "Monthly rent shall be HK$________ per month.\n"
+        "Returned check fee $25. (* delete whichever is not applicable)\n"
+    )
+    res_blank = client.post(
+        "/api/verify",
+        files={"file": ("blank_form.txt", blank_txt.encode("utf-8"), "text/plain")},
+    )
+    assert res_blank.status_code == 200
+    ver_blank = res_blank.json()["verification"]
+    assert ver_blank["status"] == "INCOMPLETE_TEMPLATE"
+    assert ver_blank["conflicts"] == []
+    assert "blank_currency_slot" in ver_blank["template_indicators"]
+    assert "[TMPL]" in ver_blank["smt_audit_log"]
+
+    # Sample 1 -> surfaces minimal_unsat_core_labels and [CORE] audit entry
+    stub_s1 = _StubLLMClient(ir=_sample_1_ir())
+    monkeypatch.setattr(api, "_build_llm_client", lambda **kwargs: stub_s1)
+    res_s1 = client.post(
+        "/api/verify",
+        data={"sample_id": "sample_1_conflict_break_deposit", "bypass_cache": "true"},
+    )
+    assert res_s1.status_code == 200
+    ver_s1 = res_s1.json()["verification"]
+    assert ver_s1["status"] == "CRITICAL_CONFLICT"
+    assert len(ver_s1["minimal_unsat_core_labels"]) >= 2
+    assert "[CORE]" in ver_s1["smt_audit_log"]

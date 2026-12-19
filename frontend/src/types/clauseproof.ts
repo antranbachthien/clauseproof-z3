@@ -1,7 +1,8 @@
 export type VerdictStatus =
   | 'CRITICAL_CONFLICT'
   | 'FINANCIAL_TRAP_WARNING'
-  | 'VERIFIED_CLEAN';
+  | 'VERIFIED_CLEAN'
+  | 'INCOMPLETE_TEMPLATE';
 
 export type FindingSeverity = 'conflict' | 'trap' | 'ambiguous';
 
@@ -143,6 +144,8 @@ export interface BackendTenancyContractIR {
   renewal_rules: BackendRenewalClause[];
   late_payment_rules: BackendLatePaymentClause[];
   unverified_ambiguous_clauses: BackendClauseRef[];
+  is_unfilled_template?: boolean;
+  template_indicators?: string[];
 }
 
 export interface RedlineDraft {
@@ -221,6 +224,8 @@ export interface ContractAuditBundle {
   conflicts: FormalConflict[];
   traps: FinancialTrap[];
   ambiguousClauses: AmbiguousClause[];
+  templateIndicators?: string[];
+  minimalUnsatCoreLabels?: string[];
   rawIr: BackendTenancyContractIR;
   z3AuditLog: string;
   redlineDraft: RedlineDraft;

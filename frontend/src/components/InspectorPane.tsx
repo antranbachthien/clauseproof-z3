@@ -59,17 +59,23 @@ export function InspectorPane({
           text: 'text-[#B91C1C]',
           kpiExposure: 'text-[#B91C1C]',
         }
-      : contract.verdictStatus === 'FINANCIAL_TRAP_WARNING'
+      : contract.verdictStatus === 'INCOMPLETE_TEMPLATE'
         ? {
-            bar: 'bg-[#B45309]',
-            text: 'text-[#B45309]',
-            kpiExposure: 'text-[#B45309]',
+            bar: 'bg-[#475569]',
+            text: 'text-[#475569]',
+            kpiExposure: 'text-[#64748B]',
           }
-        : {
-            bar: 'bg-[#047857]',
-            text: 'text-[#047857]',
-            kpiExposure: 'text-[#047857]',
-          };
+        : contract.verdictStatus === 'FINANCIAL_TRAP_WARNING'
+          ? {
+              bar: 'bg-[#B45309]',
+              text: 'text-[#B45309]',
+              kpiExposure: 'text-[#B45309]',
+            }
+          : {
+              bar: 'bg-[#047857]',
+              text: 'text-[#047857]',
+              kpiExposure: 'text-[#047857]',
+            };
 
   return (
     <section

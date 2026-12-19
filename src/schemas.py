@@ -84,6 +84,14 @@ class TenancyContractIR(BaseModel):
         default_factory=list,
         description="Ambiguous clauses that cannot be numerically quantified",
     )
+    is_unfilled_template: bool = Field(
+        default=False,
+        description="True when the contract is an unfilled blank lease template missing core financial figures.",
+    )
+    template_indicators: List[str] = Field(
+        default_factory=list,
+        description="Deterministic unfilled-template signals detected in masked text.",
+    )
 
 
 class PIIEntity(BaseModel):
@@ -167,10 +175,18 @@ class VerificationReport(BaseModel):
 
     model_config = ConfigDict(populate_by_name=True)
 
-    status: Literal["CRITICAL_CONFLICT", "FINANCIAL_TRAP_WARNING", "VERIFIED_CLEAN"]
+    status: Literal[
+        "CRITICAL_CONFLICT",
+        "FINANCIAL_TRAP_WARNING",
+        "VERIFIED_CLEAN",
+        "INCOMPLETE_TEMPLATE",
+    ]
     conflicts: List[ConflictFinding] = Field(default_factory=list)
     worst_case_traps: List[TrapFinding] = Field(default_factory=list)
     ambiguous_clauses: List[ClauseRef] = Field(default_factory=list)
+    minimal_unsat_core_labels: List[str] = Field(default_factory=list)
+    minimal_unsat_core_clauses: List[ClauseRef] = Field(default_factory=list)
+    template_indicators: List[str] = Field(default_factory=list)
     z3_solve_time_ms: float
     llm_input_tokens: int = 0
     llm_output_tokens: int = 0
