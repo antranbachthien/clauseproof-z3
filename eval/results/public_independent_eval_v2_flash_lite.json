@@ -1,0 +1,1850 @@
+{
+  "metadata": {
+    "git_commit_sha": "4be8937c909acb5ddae73d470f7827c8dda9cc6a",
+    "model_requested": "gemini-3.5-flash-lite",
+    "models_used": [
+      "gemini-3.5-flash-lite"
+    ],
+    "failover_disabled": true,
+    "temperature": 0.0,
+    "labels_path": "eval/public_independent_ground_truth.json",
+    "labels_file_sha256": "650b80c629ce66594d2bcafca1428f352ce6874e3c54d9b8622b035b0176cd04",
+    "evaluated_at_utc": "2026-12-19T12:34:00.226861+00:00",
+    "strict_raw_match": {
+      "total_documents": 17,
+      "pipeline_completed": 17,
+      "pipeline_errors": 0,
+      "status_exact_matches": 0,
+      "status_accuracy": 0.0,
+      "false_conflicts_count": 0,
+      "false_conflict_rate": 0.0,
+      "zero_false_conflict_count": 17,
+      "clean_exact_matches": 0,
+      "clean_total": 14,
+      "trap_exact_matches": 0,
+      "trap_total": 3
+    },
+    "stratified_breakdown": {
+      "filled_public_leases": {
+        "count": 2,
+        "doc_ids": [
+          "PUB-01",
+          "PUB-17"
+        ],
+        "exact_status_matches": 0,
+        "false_conflicts_count": 0,
+        "statutory_false_trap_count": 2
+      },
+      "unfilled_blank_templates": {
+        "count": 15,
+        "doc_ids": [
+          "PUB-02",
+          "PUB-03",
+          "PUB-04",
+          "PUB-05",
+          "PUB-06",
+          "PUB-07",
+          "PUB-08",
+          "PUB-09",
+          "PUB-10",
+          "PUB-11",
+          "PUB-12",
+          "PUB-13",
+          "PUB-14",
+          "PUB-15",
+          "PUB-16"
+        ],
+        "incomplete_template_detected": 15,
+        "false_conflicts_count": 0,
+        "pipeline_errors_count": 0,
+        "commercial_trap_docs_with_findings": 1,
+        "commercial_trap_docs_total": 3
+      }
+    }
+  },
+  "documents": [
+    {
+      "doc_id": "PUB-01",
+      "filename": "rvd_sdu_filled_sample.pdf",
+      "jurisdiction": "Hong Kong SAR",
+      "publisher": "HKSAR Rating & Valuation Department (RVD)",
+      "url": "https://www.rvd.gov.hk/doc/en/Regulated_Tenancy_Sample.pdf",
+      "pdf_sha256": "0e62a8efee9c862a812d3f3f5201c391406ed157ee719f2d6fe001a4ca0c0150",
+      "pages": 12,
+      "chars": 15420,
+      "expected_status": "VERIFIED_CLEAN",
+      "expected_has_conflict": false,
+      "predicted_status": "FINANCIAL_TRAP_WARNING",
+      "predicted_has_conflict": false,
+      "status_match": false,
+      "false_conflict": false,
+      "error": null,
+      "model_used": "gemini-3.5-flash-lite",
+      "tokens_in": 5790,
+      "tokens_out": 584,
+      "llm_latency_ms": 2657.1,
+      "z3_solve_ms": 59.815,
+      "currency": "HKD",
+      "pii_masked_count": 3,
+      "pii_entity_counts": {
+        "ID_NUMBER": 2,
+        "ADDRESS": 1
+      },
+      "worst_case_exposure": 0.0,
+      "is_unfilled_template": false,
+      "template_indicators": [],
+      "minimal_unsat_core_labels": [],
+      "conflicts": [],
+      "traps": [],
+      "ambiguous_clauses": [
+        {
+          "clause_id": "Third Schedule (f)",
+          "page_number": 12,
+          "quote": "*Not Applicable / The Tenant shall be entitled to terminate this Agreement before the expiry of the Term by \u2013 serving not less than 30 days\u2019 prior notice in writing."
+        }
+      ],
+      "ir": {
+        "contract_title": "Residential Tenancy Agreement",
+        "terms": [
+          {
+            "ref": {
+              "clause_id": "THE FIRST SCHEDULE - Part 3 & Part 4",
+              "page_number": 8,
+              "quote": "A period of 2 years commencing from 1/4/2023 and expiring on 31/3/2025 (both days inclusive)"
+            },
+            "lease_duration_months": 24,
+            "monthly_rent": 5000.0,
+            "currency": "HKD",
+            "security_deposit_months": 1.0,
+            "security_deposit_amount": 5000.0
+          }
+        ],
+        "exit_rules": [
+          {
+            "ref": {
+              "clause_id": "Third Schedule (f)",
+              "page_number": 12,
+              "quote": "*Not Applicable / The Tenant shall be entitled to terminate this Agreement before the expiry of the Term by \u2013 serving not less than 30 days\u2019 prior notice in writing."
+            },
+            "rule_type": "break_clause",
+            "applies_before_month": null,
+            "applies_from_month": 1,
+            "allow_termination": true,
+            "required_notice_days": 30,
+            "penalty_in_rent_months": null,
+            "forfeit_deposit_ratio": null,
+            "deposit_refundable_if_conditions_met": true
+          }
+        ],
+        "renewal_rules": [
+          {
+            "ref": {
+              "clause_id": "Part 5 (16)(a)-(b)",
+              "page_number": 5,
+              "quote": "a tenant of a first term tenancy for a SDU is entitled to be granted a second term tenancy of the regulated cycle for the SDU, thus enjoying a total of four years of security of tenure"
+            },
+            "auto_renew": false,
+            "opt_out_notice_days": null,
+            "rent_increase_percent": null,
+            "max_legal_or_agreed_increase_percent": 10.0
+          }
+        ],
+        "late_payment_rules": [],
+        "unverified_ambiguous_clauses": [
+          {
+            "clause_id": "Third Schedule (f)",
+            "page_number": 12,
+            "quote": "*Not Applicable / The Tenant shall be entitled to terminate this Agreement before the expiry of the Term by \u2013 serving not less than 30 days\u2019 prior notice in writing."
+          }
+        ],
+        "is_unfilled_template": false,
+        "template_indicators": []
+      }
+    },
+    {
+      "doc_id": "PUB-02",
+      "filename": "rvd_sdu_blank_template.pdf",
+      "jurisdiction": "Hong Kong SAR",
+      "publisher": "HKSAR Rating & Valuation Department (RVD)",
+      "url": "https://www.rvd.gov.hk/doc/en/Tenancy_Agreement_Template.pdf",
+      "pdf_sha256": "fee95abc97bd870003e150eb835dfd150c276ff69b8dbf6fd3d9e250ad318ab5",
+      "pages": 12,
+      "chars": 14757,
+      "expected_status": "VERIFIED_CLEAN",
+      "expected_has_conflict": false,
+      "predicted_status": "INCOMPLETE_TEMPLATE",
+      "predicted_has_conflict": false,
+      "status_match": false,
+      "false_conflict": false,
+      "error": null,
+      "model_used": "gemini-3.5-flash-lite",
+      "tokens_in": 5484,
+      "tokens_out": 518,
+      "llm_latency_ms": 2238.09,
+      "z3_solve_ms": 13.407,
+      "currency": "HKD",
+      "pii_masked_count": 0,
+      "pii_entity_counts": {},
+      "worst_case_exposure": 0.0,
+      "is_unfilled_template": true,
+      "template_indicators": [
+        "blank_currency_slot",
+        "underscore_field_blanks",
+        "mutually_exclusive_option"
+      ],
+      "minimal_unsat_core_labels": [],
+      "conflicts": [],
+      "traps": [],
+      "ambiguous_clauses": [
+        {
+          "clause_id": "Third Schedule, Clause (f)",
+          "page_number": 12,
+          "quote": "* Not Applicable / The Tenant shall be entitled to terminate this Agreement before the expiry of the Term by \u2013"
+        }
+      ],
+      "ir": {
+        "contract_title": "Residential Tenancy Agreement",
+        "terms": [
+          {
+            "ref": {
+              "clause_id": "Part 1, Clause 1",
+              "page_number": 2,
+              "quote": "for the term (\"Term\") as set out in Part 3 of the First Schedule and at the rent as set out in Part 4 of the First Schedule"
+            },
+            "lease_duration_months": null,
+            "monthly_rent": null,
+            "currency": "HKD",
+            "security_deposit_months": null,
+            "security_deposit_amount": null
+          }
+        ],
+        "exit_rules": [],
+        "renewal_rules": [
+          {
+            "ref": {
+              "clause_id": "Part 5, Clause 16",
+              "page_number": 5,
+              "quote": "A regulated cycle of tenancies for a subdivided unit (\"SDU\") under Part IVA of the Ordinance is to comprise two consecutive regulated tenancies for the SDU (i.e. the first term tenancy and second term tenancy), each for a term of two years. That is, a tenant of a first term tenancy for a SDU is entitled to be granted a second term tenancy of the regulated cycle for the SDU"
+            },
+            "auto_renew": false,
+            "opt_out_notice_days": null,
+            "rent_increase_percent": null,
+            "max_legal_or_agreed_increase_percent": 10.0
+          }
+        ],
+        "late_payment_rules": [],
+        "unverified_ambiguous_clauses": [
+          {
+            "clause_id": "Third Schedule, Clause (f)",
+            "page_number": 12,
+            "quote": "* Not Applicable / The Tenant shall be entitled to terminate this Agreement before the expiry of the Term by \u2013"
+          }
+        ],
+        "is_unfilled_template": true,
+        "template_indicators": [
+          "blank_currency_slot",
+          "underscore_field_blanks",
+          "mutually_exclusive_option"
+        ]
+      }
+    },
+    {
+      "doc_id": "PUB-03",
+      "filename": "hku_clic_diy_tenancy_en.pdf",
+      "jurisdiction": "Hong Kong SAR",
+      "publisher": "HKU Faculty of Law \u2014 CLIC",
+      "url": "https://clic.org.hk/en/topics/landlord_tenant/diy_tenancy_agreement",
+      "pdf_sha256": "80cc9b71b57038079b6ef7bd5649328afaca837b65a96b7e5f3587067d919939",
+      "pages": 9,
+      "chars": 15226,
+      "expected_status": "VERIFIED_CLEAN",
+      "expected_has_conflict": false,
+      "predicted_status": "INCOMPLETE_TEMPLATE",
+      "predicted_has_conflict": false,
+      "status_match": false,
+      "false_conflict": false,
+      "error": null,
+      "model_used": "gemini-3.5-flash-lite",
+      "tokens_in": 5336,
+      "tokens_out": 665,
+      "llm_latency_ms": 2310.0,
+      "z3_solve_ms": 9.359,
+      "currency": "HKD",
+      "pii_masked_count": 0,
+      "pii_entity_counts": {},
+      "worst_case_exposure": 0.0,
+      "is_unfilled_template": true,
+      "template_indicators": [
+        "blank_currency_slot",
+        "blank_placeholder_bracket",
+        "underscore_field_blanks",
+        "mutually_exclusive_option"
+      ],
+      "minimal_unsat_core_labels": [],
+      "conflicts": [],
+      "traps": [],
+      "ambiguous_clauses": [
+        {
+          "clause_id": "Clause 1c",
+          "page_number": 2,
+          "quote": "inclusive/exclusive of/management fees/ and Government rates *(Please delete as appropriate)."
+        },
+        {
+          "clause_id": "Clause 2a ii & iii",
+          "page_number": 3,
+          "quote": "*(Please delete this clause if the Landlord is paying for the management fees)"
+        },
+        {
+          "clause_id": "Clause 3a ii & iii",
+          "page_number": 5,
+          "quote": "*(Please delete this clause if the Tenant is paying for the rates)"
+        },
+        {
+          "clause_id": "Clause 5",
+          "page_number": 8,
+          "quote": "*Please delete Part 2 of the Schedule and Clause 4k if the parties have not agreed to a break clause or early termination clause for this Agreement."
+        }
+      ],
+      "ir": {
+        "contract_title": "Residential Tenancy Agreement",
+        "terms": [
+          {
+            "ref": {
+              "clause_id": "Clause 1b, 1c",
+              "page_number": 2,
+              "quote": "The term of this Tenancy Agreement is _____________ [Number of years] YEARS from the _______ day of __________ [month] of _______ [year]"
+            },
+            "lease_duration_months": null,
+            "monthly_rent": null,
+            "currency": "HKD",
+            "security_deposit_months": null,
+            "security_deposit_amount": null
+          }
+        ],
+        "exit_rules": [
+          {
+            "ref": {
+              "clause_id": "Clause 5",
+              "page_number": 8,
+              "quote": "the parties agree that either the Landlord or the Tenant shall be entitled to early terminate this Tenancy Agreement during the Term, by giving not less than __________ [specify month] month\u2019s prior written notice... provided this Agreement cannot be terminated before _______________________ [specify day/month/year]"
+            },
+            "rule_type": "break_clause",
+            "applies_before_month": null,
+            "applies_from_month": null,
+            "allow_termination": true,
+            "required_notice_days": null,
+            "penalty_in_rent_months": null,
+            "forfeit_deposit_ratio": null,
+            "deposit_refundable_if_conditions_met": null
+          }
+        ],
+        "renewal_rules": [],
+        "late_payment_rules": [],
+        "unverified_ambiguous_clauses": [
+          {
+            "clause_id": "Clause 1c",
+            "page_number": 2,
+            "quote": "inclusive/exclusive of/management fees/ and Government rates *(Please delete as appropriate)."
+          },
+          {
+            "clause_id": "Clause 2a ii & iii",
+            "page_number": 3,
+            "quote": "*(Please delete this clause if the Landlord is paying for the management fees)"
+          },
+          {
+            "clause_id": "Clause 3a ii & iii",
+            "page_number": 5,
+            "quote": "*(Please delete this clause if the Tenant is paying for the rates)"
+          },
+          {
+            "clause_id": "Clause 5",
+            "page_number": 8,
+            "quote": "*Please delete Part 2 of the Schedule and Clause 4k if the parties have not agreed to a break clause or early termination clause for this Agreement."
+          }
+        ],
+        "is_unfilled_template": true,
+        "template_indicators": [
+          "blank_currency_slot",
+          "blank_placeholder_bracket",
+          "underscore_field_blanks",
+          "mutually_exclusive_option"
+        ]
+      }
+    },
+    {
+      "doc_id": "PUB-04",
+      "filename": "bc_gov_rtb1.pdf",
+      "jurisdiction": "British Columbia, Canada",
+      "publisher": "Government of British Columbia (RTB-1)",
+      "url": "https://www2.gov.bc.ca/assets/gov/housing-and-tenancy/residential-tenancies/forms/rtb1.pdf",
+      "pdf_sha256": "0b7c460527c694650d27dc80e03341f472cefe8f2adde3c803f69aeb07c0f5a0",
+      "pages": 6,
+      "chars": 22920,
+      "expected_status": "VERIFIED_CLEAN",
+      "expected_has_conflict": false,
+      "predicted_status": "INCOMPLETE_TEMPLATE",
+      "predicted_has_conflict": false,
+      "status_match": false,
+      "false_conflict": false,
+      "error": null,
+      "model_used": "gemini-3.5-flash-lite",
+      "tokens_in": 6959,
+      "tokens_out": 894,
+      "llm_latency_ms": 2566.88,
+      "z3_solve_ms": 15.678,
+      "currency": "HKD",
+      "pii_masked_count": 3,
+      "pii_entity_counts": {
+        "PHONE": 3
+      },
+      "worst_case_exposure": 0.0,
+      "is_unfilled_template": true,
+      "template_indicators": [
+        "blank_rent_or_deposit_box"
+      ],
+      "minimal_unsat_core_labels": [],
+      "conflicts": [],
+      "traps": [],
+      "ambiguous_clauses": [
+        {
+          "clause_id": "Page 2, Section 2",
+          "page_number": 2,
+          "quote": "Check A, B or C"
+        },
+        {
+          "clause_id": "Page 2, Section 2",
+          "page_number": 2,
+          "quote": "Check D or E"
+        },
+        {
+          "clause_id": "Page 6, Section 17",
+          "page_number": 6,
+          "quote": "Attached to this tenancy agreement, there is is not an Addendum"
+        }
+      ],
+      "ir": {
+        "contract_title": "Residential Tenancy Agreement",
+        "terms": [
+          {
+            "ref": {
+              "clause_id": "Page 2, Section 3",
+              "page_number": 2,
+              "quote": "The tenant will pay the rent of $ each (check one) day week month to the landlord on the first day of the rental period"
+            },
+            "lease_duration_months": null,
+            "monthly_rent": null,
+            "currency": null,
+            "security_deposit_months": null,
+            "security_deposit_amount": null
+          }
+        ],
+        "exit_rules": [
+          {
+            "ref": {
+              "clause_id": "Page 2, Section 2",
+              "page_number": 2,
+              "quote": "At the end of this time, the tenancy will continue on a month-to-month basis, or another fixed length of time, unless the tenant gives notice to end tenancy at least one clear month before the end of the term."
+            },
+            "rule_type": "break_clause",
+            "applies_before_month": null,
+            "applies_from_month": null,
+            "allow_termination": true,
+            "required_notice_days": 30,
+            "penalty_in_rent_months": null,
+            "forfeit_deposit_ratio": null,
+            "deposit_refundable_if_conditions_met": null
+          },
+          {
+            "ref": {
+              "clause_id": "Page 5, Section 14",
+              "page_number": 5,
+              "quote": "The tenant may end a monthly, weekly or other periodic tenancy by giving the landlord at least one month's written notice."
+            },
+            "rule_type": "break_clause",
+            "applies_before_month": null,
+            "applies_from_month": null,
+            "allow_termination": true,
+            "required_notice_days": 30,
+            "penalty_in_rent_months": null,
+            "forfeit_deposit_ratio": null,
+            "deposit_refundable_if_conditions_met": null
+          }
+        ],
+        "renewal_rules": [
+          {
+            "ref": {
+              "clause_id": "Page 5, Section 14",
+              "page_number": 5,
+              "quote": "If this is a fixed term tenancy and the agreement does not require the tenant to vacate at the end of the tenancy, the agreement is renewed as a monthly tenancy on the same terms until the tenant gives notice to end a tenancy as required under the Residential Tenancy Act."
+            },
+            "auto_renew": false,
+            "opt_out_notice_days": null,
+            "rent_increase_percent": null,
+            "max_legal_or_agreed_increase_percent": null
+          }
+        ],
+        "late_payment_rules": [],
+        "unverified_ambiguous_clauses": [
+          {
+            "clause_id": "Page 2, Section 2",
+            "page_number": 2,
+            "quote": "Check A, B or C"
+          },
+          {
+            "clause_id": "Page 2, Section 2",
+            "page_number": 2,
+            "quote": "Check D or E"
+          },
+          {
+            "clause_id": "Page 6, Section 17",
+            "page_number": 6,
+            "quote": "Attached to this tenancy agreement, there is is not an Addendum"
+          }
+        ],
+        "is_unfilled_template": true,
+        "template_indicators": [
+          "blank_rent_or_deposit_box"
+        ]
+      }
+    },
+    {
+      "doc_id": "PUB-05",
+      "filename": "nz_tenancy_redirect.pdf",
+      "jurisdiction": "New Zealand",
+      "publisher": "NZ Tenancy Services (MBIE)",
+      "url": "https://www.tenancy.govt.nz/assets/forms-templates/residential-tenancy-agreement",
+      "pdf_sha256": "04d8d824ede8fc3de2bf28284687a7ab66a00a8fe4d25dfc2699d09f67097b52",
+      "pages": 26,
+      "chars": 66058,
+      "expected_status": "VERIFIED_CLEAN",
+      "expected_has_conflict": false,
+      "predicted_status": "INCOMPLETE_TEMPLATE",
+      "predicted_has_conflict": false,
+      "status_match": false,
+      "false_conflict": false,
+      "error": null,
+      "model_used": "gemini-3.5-flash-lite",
+      "tokens_in": 17810,
+      "tokens_out": 302,
+      "llm_latency_ms": 1892.25,
+      "z3_solve_ms": 12.315,
+      "currency": "HKD",
+      "pii_masked_count": 0,
+      "pii_entity_counts": {},
+      "worst_case_exposure": 0.0,
+      "is_unfilled_template": true,
+      "template_indicators": [
+        "blank_rent_or_deposit_box",
+        "fillable_form_notice"
+      ],
+      "minimal_unsat_core_labels": [],
+      "conflicts": [],
+      "traps": [],
+      "ambiguous_clauses": [
+        {
+          "clause_id": "Page 7 Clause 4",
+          "page_number": 7,
+          "quote": "Insert other terms of this tenancy (eg. consent and any reasonable conditions for pets, no smoking indoors, maximum number of occupants, reimbursement of recovery costs, right of renewal if tenancy is a fixed-term)"
+        }
+      ],
+      "ir": {
+        "contract_title": "Residential Tenancy Agreement",
+        "terms": [
+          {
+            "ref": {
+              "clause_id": "Page 6 Tenancy details",
+              "page_number": 6,
+              "quote": "Rent per week $ [BLANK]"
+            },
+            "lease_duration_months": null,
+            "monthly_rent": null,
+            "currency": null,
+            "security_deposit_months": null,
+            "security_deposit_amount": null
+          }
+        ],
+        "exit_rules": [],
+        "renewal_rules": [],
+        "late_payment_rules": [],
+        "unverified_ambiguous_clauses": [
+          {
+            "clause_id": "Page 7 Clause 4",
+            "page_number": 7,
+            "quote": "Insert other terms of this tenancy (eg. consent and any reasonable conditions for pets, no smoking indoors, maximum number of occupants, reimbursement of recovery costs, right of renewal if tenancy is a fixed-term)"
+          }
+        ],
+        "is_unfilled_template": true,
+        "template_indicators": [
+          "blank_rent_or_deposit_box",
+          "fillable_form_notice"
+        ]
+      }
+    },
+    {
+      "doc_id": "PUB-06",
+      "filename": "qld_rta_18a_redirect.pdf",
+      "jurisdiction": "Queensland, Australia",
+      "publisher": "Queensland Residential Tenancies Authority (Form 18a)",
+      "url": "https://www.rta.qld.gov.au/sites/default/files/2021-06/Form-18a-General-tenancy-agreement.pdf",
+      "pdf_sha256": "27bced98156ebcedfb021d2c7dd803e085afa1983fdccd38b66ad87a2700b015",
+      "pages": 12,
+      "chars": 55252,
+      "expected_status": "VERIFIED_CLEAN",
+      "expected_has_conflict": false,
+      "predicted_status": "INCOMPLETE_TEMPLATE",
+      "predicted_has_conflict": false,
+      "status_match": false,
+      "false_conflict": false,
+      "error": null,
+      "model_used": "gemini-3.5-flash-lite",
+      "tokens_in": 17836,
+      "tokens_out": 136,
+      "llm_latency_ms": 1458.72,
+      "z3_solve_ms": 9.072,
+      "currency": "HKD",
+      "pii_masked_count": 0,
+      "pii_entity_counts": {},
+      "worst_case_exposure": 0.0,
+      "is_unfilled_template": true,
+      "template_indicators": [
+        "blank_rent_or_deposit_box",
+        "fillable_form_notice"
+      ],
+      "minimal_unsat_core_labels": [],
+      "conflicts": [],
+      "traps": [],
+      "ambiguous_clauses": [],
+      "ir": {
+        "contract_title": "Residential Tenancy Agreement",
+        "terms": [],
+        "exit_rules": [],
+        "renewal_rules": [],
+        "late_payment_rules": [],
+        "unverified_ambiguous_clauses": [],
+        "is_unfilled_template": true,
+        "template_indicators": [
+          "blank_rent_or_deposit_box",
+          "fillable_form_notice"
+        ]
+      }
+    },
+    {
+      "doc_id": "PUB-07",
+      "filename": "manitoba_form1_redirect.pdf",
+      "jurisdiction": "Manitoba, Canada",
+      "publisher": "Government of Manitoba (RTB Form 1)",
+      "url": "https://web2.gov.mb.ca/laws/regs/current/forms/071_2010/form_1e.pdf",
+      "pdf_sha256": "c152de694da8b03933499ade812bdeb7ae7228f118d429155a53ffd607cc1e70",
+      "pages": 4,
+      "chars": 13705,
+      "expected_status": "VERIFIED_CLEAN",
+      "expected_has_conflict": false,
+      "predicted_status": "INCOMPLETE_TEMPLATE",
+      "predicted_has_conflict": false,
+      "status_match": false,
+      "false_conflict": false,
+      "error": null,
+      "model_used": "gemini-3.5-flash-lite",
+      "tokens_in": 4897,
+      "tokens_out": 565,
+      "llm_latency_ms": 2264.46,
+      "z3_solve_ms": 14.068,
+      "currency": "HKD",
+      "pii_masked_count": 6,
+      "pii_entity_counts": {
+        "EMAIL": 3,
+        "PHONE": 3
+      },
+      "worst_case_exposure": 60.0,
+      "is_unfilled_template": true,
+      "template_indicators": [
+        "blank_currency_slot",
+        "blank_rent_or_deposit_box",
+        "underscore_field_blanks"
+      ],
+      "minimal_unsat_core_labels": [],
+      "conflicts": [],
+      "traps": [
+        {
+          "trap_id": "TRAP-01",
+          "title": "Worst-Case Early Exit & Late Payment Exposure",
+          "worst_case_month": 1,
+          "worst_case_late_days": 30,
+          "calculated_loss": 60.0,
+          "currency": "HKD",
+          "explanation_formula": "Max Loss at Month 1, Late 30d = Penalty (HKD 0.00) + Forfeited Deposit (HKD 0.00) + Late Fee (HKD 60.00) = HKD 60.00",
+          "involved_clauses": [
+            {
+              "clause_id": "4",
+              "page_number": 2,
+              "quote": "If the rent is not paid on the date it is due, the landlord may charge a late payment fee of $10.00 for the first day the rent is due and $2.00 a day after that until the rent is paid in full (maximum late payment fee \u2013 $100.00)."
+            }
+          ]
+        }
+      ],
+      "ambiguous_clauses": [
+        {
+          "clause_id": "2",
+          "page_number": 1,
+          "quote": "Complete either (a) or (b), but not both:"
+        },
+        {
+          "clause_id": "8",
+          "page_number": 3,
+          "quote": "Check either (a) or (b):"
+        }
+      ],
+      "ir": {
+        "contract_title": "Residential Tenancy Agreement",
+        "terms": [
+          {
+            "ref": {
+              "clause_id": "3",
+              "page_number": 1,
+              "quote": "A security deposit cannot be more than one half of one month's rent."
+            },
+            "lease_duration_months": null,
+            "monthly_rent": null,
+            "currency": "HKD",
+            "security_deposit_months": 0.5,
+            "security_deposit_amount": null
+          }
+        ],
+        "exit_rules": [],
+        "renewal_rules": [
+          {
+            "ref": {
+              "clause_id": "2(a)",
+              "page_number": 1,
+              "quote": "Unless the tenancy has been terminated in accordance with the Act, the landlord shall offer the tenant a renewal of this agreement at least three months before the date the agreement ends. If the tenant does not sign and return the renewal at least two months before the date the agreement ends, this agreement will expire on that date."
+            },
+            "auto_renew": false,
+            "opt_out_notice_days": 60,
+            "rent_increase_percent": null,
+            "max_legal_or_agreed_increase_percent": null
+          }
+        ],
+        "late_payment_rules": [
+          {
+            "ref": {
+              "clause_id": "4",
+              "page_number": 2,
+              "quote": "If the rent is not paid on the date it is due, the landlord may charge a late payment fee of $10.00 for the first day the rent is due and $2.00 a day after that until the rent is paid in full (maximum late payment fee \u2013 $100.00)."
+            },
+            "grace_period_days": 0,
+            "daily_late_fee_amount": 2.0,
+            "daily_late_fee_percent": null,
+            "max_late_fee_cap": 100.0
+          }
+        ],
+        "unverified_ambiguous_clauses": [
+          {
+            "clause_id": "2",
+            "page_number": 1,
+            "quote": "Complete either (a) or (b), but not both:"
+          },
+          {
+            "clause_id": "8",
+            "page_number": 3,
+            "quote": "Check either (a) or (b):"
+          }
+        ],
+        "is_unfilled_template": true,
+        "template_indicators": [
+          "blank_currency_slot",
+          "blank_rent_or_deposit_box",
+          "underscore_field_blanks"
+        ]
+      }
+    },
+    {
+      "doc_id": "PUB-08",
+      "filename": "manitoba_form1_1_redirect.pdf",
+      "jurisdiction": "Manitoba, Canada",
+      "publisher": "Government of Manitoba (RTB Form 1.1)",
+      "url": "https://web2.gov.mb.ca/laws/regs/current/forms/071_2010/form_1-1e.pdf",
+      "pdf_sha256": "2ea5ed86b041a9acca9e5c31ddf7ac623284f8995b314a7c78088145c2d33014",
+      "pages": 9,
+      "chars": 17751,
+      "expected_status": "VERIFIED_CLEAN",
+      "expected_has_conflict": false,
+      "predicted_status": "INCOMPLETE_TEMPLATE",
+      "predicted_has_conflict": false,
+      "status_match": false,
+      "false_conflict": false,
+      "error": null,
+      "model_used": "gemini-3.5-flash-lite",
+      "tokens_in": 6423,
+      "tokens_out": 696,
+      "llm_latency_ms": 2479.8,
+      "z3_solve_ms": 17.579,
+      "currency": "HKD",
+      "pii_masked_count": 6,
+      "pii_entity_counts": {
+        "EMAIL": 3,
+        "PHONE": 3
+      },
+      "worst_case_exposure": 60.0,
+      "is_unfilled_template": true,
+      "template_indicators": [
+        "blank_rent_or_deposit_box",
+        "fillable_form_notice"
+      ],
+      "minimal_unsat_core_labels": [],
+      "conflicts": [],
+      "traps": [
+        {
+          "trap_id": "TRAP-01",
+          "title": "Worst-Case Early Exit & Late Payment Exposure",
+          "worst_case_month": 1,
+          "worst_case_late_days": 30,
+          "calculated_loss": 60.0,
+          "currency": "HKD",
+          "explanation_formula": "Max Loss at Month 1, Late 30d = Penalty (HKD 0.00) + Forfeited Deposit (HKD 0.00) + Late Fee (HKD 60.00) = HKD 60.00",
+          "involved_clauses": [
+            {
+              "clause_id": "Section 4",
+              "page_number": 3,
+              "quote": "If the payment is late, the landlord may charge a late payment fee of $10.00 for the first day the payment is due and $2.00 a day after that until the payment is paid in full (maximum late payment fee \u2013 $100.00)."
+            }
+          ]
+        }
+      ],
+      "ambiguous_clauses": [
+        {
+          "clause_id": "Section 2",
+          "page_number": 2,
+          "quote": "Complete either (a) or (b), but not both:"
+        },
+        {
+          "clause_id": "Section 9",
+          "page_number": 5,
+          "quote": "Check either (a) or (b):"
+        },
+        {
+          "clause_id": "Section 12",
+          "page_number": 5,
+          "quote": "Assignment or Subletting (check one)"
+        }
+      ],
+      "ir": {
+        "contract_title": "Residential Tenancy Agreement",
+        "terms": [
+          {
+            "ref": {
+              "clause_id": "Section 3 & Section 4",
+              "page_number": 3,
+              "quote": "a security deposit of $ ... Basic Rent: $ ... Rent Payable $ ..."
+            },
+            "lease_duration_months": null,
+            "monthly_rent": null,
+            "currency": null,
+            "security_deposit_months": null,
+            "security_deposit_amount": null
+          }
+        ],
+        "exit_rules": [],
+        "renewal_rules": [
+          {
+            "ref": {
+              "clause_id": "Section 2(a)",
+              "page_number": 2,
+              "quote": "Unless the tenancy has been terminated in accordance with the Act, the landlord shall offer the tenant a renewal of this agreement at least three months before the date the agreement ends. If the tenant does not sign and return the renewal at least two months before the date the agreement ends, this agreement will expire on that date."
+            },
+            "auto_renew": false,
+            "opt_out_notice_days": null,
+            "rent_increase_percent": null,
+            "max_legal_or_agreed_increase_percent": null
+          }
+        ],
+        "late_payment_rules": [
+          {
+            "ref": {
+              "clause_id": "Section 4",
+              "page_number": 3,
+              "quote": "If the payment is late, the landlord may charge a late payment fee of $10.00 for the first day the payment is due and $2.00 a day after that until the payment is paid in full (maximum late payment fee \u2013 $100.00)."
+            },
+            "grace_period_days": 0,
+            "daily_late_fee_amount": 2.0,
+            "daily_late_fee_percent": null,
+            "max_late_fee_cap": 100.0
+          }
+        ],
+        "unverified_ambiguous_clauses": [
+          {
+            "clause_id": "Section 2",
+            "page_number": 2,
+            "quote": "Complete either (a) or (b), but not both:"
+          },
+          {
+            "clause_id": "Section 9",
+            "page_number": 5,
+            "quote": "Check either (a) or (b):"
+          },
+          {
+            "clause_id": "Section 12",
+            "page_number": 5,
+            "quote": "Assignment or Subletting (check one)"
+          }
+        ],
+        "is_unfilled_template": true,
+        "template_indicators": [
+          "blank_rent_or_deposit_box",
+          "fillable_form_notice"
+        ]
+      }
+    },
+    {
+      "doc_id": "PUB-09",
+      "filename": "ucdavis_aggie_lease.pdf",
+      "jurisdiction": "California, USA",
+      "publisher": "UC Davis Aggie Compass",
+      "url": "https://aggiecompass.ucdavis.edu/sites/g/files/dgvnsk5786/files/inline-files/Model-Lease.pdf",
+      "pdf_sha256": "691d49ad84e9cf85f5470af3947ee8066338c0a5aa74ad2fd12dcc6f1daee289",
+      "pages": 14,
+      "chars": 28543,
+      "expected_status": "VERIFIED_CLEAN",
+      "expected_has_conflict": false,
+      "predicted_status": "INCOMPLETE_TEMPLATE",
+      "predicted_has_conflict": false,
+      "status_match": false,
+      "false_conflict": false,
+      "error": null,
+      "model_used": "gemini-3.5-flash-lite",
+      "tokens_in": 7304,
+      "tokens_out": 690,
+      "llm_latency_ms": 2239.58,
+      "z3_solve_ms": 11.073,
+      "currency": "USD",
+      "pii_masked_count": 1,
+      "pii_entity_counts": {
+        "ADDRESS": 1
+      },
+      "worst_case_exposure": 0.0,
+      "is_unfilled_template": true,
+      "template_indicators": [
+        "blank_currency_slot",
+        "underscore_field_blanks"
+      ],
+      "minimal_unsat_core_labels": [],
+      "conflicts": [],
+      "traps": [],
+      "ambiguous_clauses": [
+        {
+          "clause_id": "31. USE OF PREMISES",
+          "page_number": 7,
+          "quote": "31. USE OF PREMISES: [ADDRESS_1] than _________ person(s) exclusively, as a private individual dwelling..."
+        }
+      ],
+      "ir": {
+        "contract_title": "Residential Tenancy Agreement",
+        "terms": [
+          {
+            "ref": {
+              "clause_id": "1. TERM",
+              "page_number": 1,
+              "quote": "1. TERM: The term of this Lease is for ________________, beginning on ________________ and ending on ________________, at which time this Lease shall terminate without further notice."
+            },
+            "lease_duration_months": null,
+            "monthly_rent": null,
+            "currency": null,
+            "security_deposit_months": null,
+            "security_deposit_amount": null
+          },
+          {
+            "ref": {
+              "clause_id": "3. RENT",
+              "page_number": 1,
+              "quote": "3. RENT: The total rental price for the term of the Lease is $_______________ payable in monthly installments of $_________, due in advance on the ___________ day of each and every month"
+            },
+            "lease_duration_months": null,
+            "monthly_rent": null,
+            "currency": "USD",
+            "security_deposit_months": null,
+            "security_deposit_amount": null
+          },
+          {
+            "ref": {
+              "clause_id": "6. SECURITY DEPOSIT",
+              "page_number": 2,
+              "quote": "6. SECURITY DEPOSIT: Tenant(s) shall deposit with the Landlord, as a security deposit, the sum of $___________."
+            },
+            "lease_duration_months": null,
+            "monthly_rent": null,
+            "currency": "USD",
+            "security_deposit_months": null,
+            "security_deposit_amount": null
+          }
+        ],
+        "exit_rules": [],
+        "renewal_rules": [],
+        "late_payment_rules": [
+          {
+            "ref": {
+              "clause_id": "5. LATE PAYMENTS",
+              "page_number": 1,
+              "quote": "5. LATE PAYMENTS: If rent is not paid by the ___________ day of the month, there will be a late charge of ___________ assessed."
+            },
+            "grace_period_days": null,
+            "daily_late_fee_amount": null,
+            "daily_late_fee_percent": null,
+            "max_late_fee_cap": null
+          }
+        ],
+        "unverified_ambiguous_clauses": [
+          {
+            "clause_id": "31. USE OF PREMISES",
+            "page_number": 7,
+            "quote": "31. USE OF PREMISES: [ADDRESS_1] than _________ person(s) exclusively, as a private individual dwelling..."
+          }
+        ],
+        "is_unfilled_template": true,
+        "template_indicators": [
+          "blank_currency_slot",
+          "underscore_field_blanks"
+        ]
+      }
+    },
+    {
+      "doc_id": "PUB-10",
+      "filename": "leap_residential_lease.pdf",
+      "jurisdiction": "Ohio, USA",
+      "publisher": "LEAP Independent Living Manual",
+      "url": "https://www.leapinfo.org/files/resources/appendix2a-residentiallease.pdf",
+      "pdf_sha256": "589fe3aa96afc2ea746d95f4a0af055061ac38b8202b7517aa53b29af56b3dfe",
+      "pages": 5,
+      "chars": 28319,
+      "expected_status": "VERIFIED_CLEAN",
+      "expected_has_conflict": false,
+      "predicted_status": "INCOMPLETE_TEMPLATE",
+      "predicted_has_conflict": false,
+      "status_match": false,
+      "false_conflict": false,
+      "error": null,
+      "model_used": "gemini-3.5-flash-lite",
+      "tokens_in": 7675,
+      "tokens_out": 620,
+      "llm_latency_ms": 2214.6,
+      "z3_solve_ms": 8.547,
+      "currency": "USD",
+      "pii_masked_count": 0,
+      "pii_entity_counts": {},
+      "worst_case_exposure": 0.0,
+      "is_unfilled_template": true,
+      "template_indicators": [
+        "blank_currency_slot",
+        "underscore_field_blanks"
+      ],
+      "minimal_unsat_core_labels": [],
+      "conflicts": [],
+      "traps": [],
+      "ambiguous_clauses": [
+        {
+          "clause_id": "Section 3",
+          "page_number": 1,
+          "quote": "If, and only if, the security deposit exceeds one (1) month\u2019s rent, interest at the rate of five percent (5%) shall be computed and paid annually on such security deposit to Tenant by Landlord, unless Tenant shall have vacated the Premises prior to _______________________, 200____ [six (6) months from date of first possession]"
+        },
+        {
+          "clause_id": "Section 25",
+          "page_number": 4,
+          "quote": "If Tenant abandons the Premises, then Landlord shall have the right, but not the obligation, to enter the Premises... and to hold Tenant liable for any difference between the rent that would have been payable under this Lease... and the net rent for such period realized by Landlord from such reletting after deducting... all such costs and expenses Landlord has incurred in reletting the Premises"
+        }
+      ],
+      "ir": {
+        "contract_title": "Residential Tenancy Agreement",
+        "terms": [
+          {
+            "ref": {
+              "clause_id": "Section 1 and Section 3",
+              "page_number": 1,
+              "quote": "for a term commencing on ____________________________, 200___, and ending on ___________________________, 200____."
+            },
+            "lease_duration_months": null,
+            "monthly_rent": null,
+            "currency": "USD",
+            "security_deposit_months": null,
+            "security_deposit_amount": null
+          }
+        ],
+        "exit_rules": [],
+        "renewal_rules": [],
+        "late_payment_rules": [
+          {
+            "ref": {
+              "clause_id": "Section 2",
+              "page_number": 1,
+              "quote": "Tenant further agrees to pay Landlord a late payment charge of Fifty Dollars ($50.00) if any monthly installment of rent is not received by Landlord on or before the fifth (5th) day of the month in which it is due."
+            },
+            "grace_period_days": 5,
+            "daily_late_fee_amount": null,
+            "daily_late_fee_percent": null,
+            "max_late_fee_cap": null
+          }
+        ],
+        "unverified_ambiguous_clauses": [
+          {
+            "clause_id": "Section 3",
+            "page_number": 1,
+            "quote": "If, and only if, the security deposit exceeds one (1) month\u2019s rent, interest at the rate of five percent (5%) shall be computed and paid annually on such security deposit to Tenant by Landlord, unless Tenant shall have vacated the Premises prior to _______________________, 200____ [six (6) months from date of first possession]"
+          },
+          {
+            "clause_id": "Section 25",
+            "page_number": 4,
+            "quote": "If Tenant abandons the Premises, then Landlord shall have the right, but not the obligation, to enter the Premises... and to hold Tenant liable for any difference between the rent that would have been payable under this Lease... and the net rent for such period realized by Landlord from such reletting after deducting... all such costs and expenses Landlord has incurred in reletting the Premises"
+          }
+        ],
+        "is_unfilled_template": true,
+        "template_indicators": [
+          "blank_currency_slot",
+          "underscore_field_blanks"
+        ]
+      }
+    },
+    {
+      "doc_id": "PUB-11",
+      "filename": "puget_sound_redirect.pdf",
+      "jurisdiction": "Washington, USA",
+      "publisher": "University of Puget Sound",
+      "url": "https://www.pugetsound.edu/sites/default/files/file/1873_OCSSsamplelease_0.pdf",
+      "pdf_sha256": "260a21aeb7973aef43260aaa715d1173dc4d184e70a4ee30fae1d1b0967efa00",
+      "pages": 4,
+      "chars": 9074,
+      "expected_status": "VERIFIED_CLEAN",
+      "expected_has_conflict": false,
+      "predicted_status": "INCOMPLETE_TEMPLATE",
+      "predicted_has_conflict": false,
+      "status_match": false,
+      "false_conflict": false,
+      "error": null,
+      "model_used": "gemini-3.5-flash-lite",
+      "tokens_in": 3804,
+      "tokens_out": 418,
+      "llm_latency_ms": 2142.5,
+      "z3_solve_ms": 12.331,
+      "currency": "HKD",
+      "pii_masked_count": 4,
+      "pii_entity_counts": {
+        "ADDRESS": 4
+      },
+      "worst_case_exposure": 0.0,
+      "is_unfilled_template": true,
+      "template_indicators": [
+        "blank_rent_or_deposit_box",
+        "fillable_form_notice"
+      ],
+      "minimal_unsat_core_labels": [],
+      "conflicts": [],
+      "traps": [],
+      "ambiguous_clauses": [
+        {
+          "clause_id": "Obligation of co-tenants",
+          "page_number": 1,
+          "quote": "Each tenant under this lease is (a) jointly and severally OR (b) individually liable to the landlord for the rent due."
+        },
+        {
+          "clause_id": "Parking",
+          "page_number": 1,
+          "quote": "parking space(s) is/are provided with this lease (a) at no additional charge OR (b) at a charge of $ per month."
+        },
+        {
+          "clause_id": "Destruction of premises",
+          "page_number": 3,
+          "quote": "Destruction of premises: [ADDRESS_3] terminate this agreement upon days\u2019 written notice."
+        }
+      ],
+      "ir": {
+        "contract_title": "Residential Tenancy Agreement",
+        "terms": [
+          {
+            "ref": {
+              "clause_id": "Term",
+              "page_number": 1,
+              "quote": "Term: The premises are leased for a term of months, beginning on and ending on ."
+            },
+            "lease_duration_months": null,
+            "monthly_rent": null,
+            "currency": null,
+            "security_deposit_months": null,
+            "security_deposit_amount": null
+          }
+        ],
+        "exit_rules": [],
+        "renewal_rules": [],
+        "late_payment_rules": [],
+        "unverified_ambiguous_clauses": [
+          {
+            "clause_id": "Obligation of co-tenants",
+            "page_number": 1,
+            "quote": "Each tenant under this lease is (a) jointly and severally OR (b) individually liable to the landlord for the rent due."
+          },
+          {
+            "clause_id": "Parking",
+            "page_number": 1,
+            "quote": "parking space(s) is/are provided with this lease (a) at no additional charge OR (b) at a charge of $ per month."
+          },
+          {
+            "clause_id": "Destruction of premises",
+            "page_number": 3,
+            "quote": "Destruction of premises: [ADDRESS_3] terminate this agreement upon days\u2019 written notice."
+          }
+        ],
+        "is_unfilled_template": true,
+        "template_indicators": [
+          "blank_rent_or_deposit_box",
+          "fillable_form_notice"
+        ]
+      }
+    },
+    {
+      "doc_id": "PUB-12",
+      "filename": "bristol_uni_redirect.pdf",
+      "jurisdiction": "United Kingdom (Bristol)",
+      "publisher": "University of Bristol Accommodation",
+      "url": "https://www.bristol.ac.uk/accommodation/media/docs/tenancy-sample.pdf",
+      "pdf_sha256": "431abe449c34a9a8b120a000b1bf60c3a0e6be4556926fa337dfbff49e71cbc5",
+      "pages": 8,
+      "chars": 22553,
+      "expected_status": "VERIFIED_CLEAN",
+      "expected_has_conflict": false,
+      "predicted_status": "INCOMPLETE_TEMPLATE",
+      "predicted_has_conflict": false,
+      "status_match": false,
+      "false_conflict": false,
+      "error": null,
+      "model_used": "gemini-3.5-flash-lite",
+      "tokens_in": 6570,
+      "tokens_out": 1197,
+      "llm_latency_ms": 3051.98,
+      "z3_solve_ms": 15.543,
+      "currency": "HKD",
+      "pii_masked_count": 2,
+      "pii_entity_counts": {
+        "EMAIL": 2
+      },
+      "worst_case_exposure": 0.0,
+      "is_unfilled_template": true,
+      "template_indicators": [
+        "mail_merge_placeholder"
+      ],
+      "minimal_unsat_core_labels": [],
+      "conflicts": [],
+      "traps": [],
+      "ambiguous_clauses": [
+        {
+          "clause_id": "3",
+          "page_number": 2,
+          "quote": "If you accept a new room offer you will be liable to pay administrative costs of \u00a345 and your total rent charge will be recalculated (calculated on a daily basis) for the period until you vacate your room at the previous rate and at the new rent amount from the day on which your new tenancy starts."
+        },
+        {
+          "clause_id": "14.3",
+          "page_number": 6,
+          "quote": "You must pay us the reasonable cost of; a. repairing any damage to the Accommodation and its contents... b. replacing any of our or (where applicable) our lessor\u2019s property that you remove. c. replacing any keys you lose... d. the reasonable costs incurred in cleaning the Accommodation..."
+        }
+      ],
+      "ir": {
+        "contract_title": "University of Bristol Tenancy Agreement",
+        "terms": [
+          {
+            "ref": {
+              "clause_id": "2",
+              "page_number": 1,
+              "quote": "The full cost of this tenancy is {Accommodation Fee}. The tenancy is a fixed term starting on {Tenancy Start Date} and ending on {Tenancy End Date}"
+            },
+            "lease_duration_months": null,
+            "monthly_rent": null,
+            "currency": null,
+            "security_deposit_months": null,
+            "security_deposit_amount": null
+          }
+        ],
+        "exit_rules": [
+          {
+            "ref": {
+              "clause_id": "5a",
+              "page_number": 2,
+              "quote": "If you wish to withdraw from the University or suspend your studies you must give us 28 days notice that you intend to leave the Accommodation."
+            },
+            "rule_type": "break_clause",
+            "applies_before_month": null,
+            "applies_from_month": null,
+            "allow_termination": true,
+            "required_notice_days": 28,
+            "penalty_in_rent_months": null,
+            "forfeit_deposit_ratio": null,
+            "deposit_refundable_if_conditions_met": true
+          },
+          {
+            "ref": {
+              "clause_id": "5a",
+              "page_number": 2,
+              "quote": "If you wish to terminate your tenancy under any other circumstances you may give us 28 days notice and move out of the Accommodation within the 28 days. You will remain liable for rent (which is to be calculated on a daily basis) to the tenancy end date (show date). You will be released from liability if you have more than three months remaining on your tenancy and a suitable replacement tenant is found."
+            },
+            "rule_type": "break_clause",
+            "applies_before_month": null,
+            "applies_from_month": null,
+            "allow_termination": true,
+            "required_notice_days": 28,
+            "penalty_in_rent_months": null,
+            "forfeit_deposit_ratio": null,
+            "deposit_refundable_if_conditions_met": true
+          },
+          {
+            "ref": {
+              "clause_id": "5b",
+              "page_number": 2,
+              "quote": "We may give you 28 days\u2019 notice to leave the Accommodation if you: ... Fail to pay any instalment of Accommodation Fees due to us under this tenancy agreement for more than 28 days after it falls due to be paid"
+            },
+            "rule_type": "break_clause",
+            "applies_before_month": null,
+            "applies_from_month": null,
+            "allow_termination": true,
+            "required_notice_days": 28,
+            "penalty_in_rent_months": null,
+            "forfeit_deposit_ratio": null,
+            "deposit_refundable_if_conditions_met": null
+          },
+          {
+            "ref": {
+              "clause_id": "5b",
+              "page_number": 3,
+              "quote": "If you do not take up occupation of your Accommodation within 21 days of your tenancy start date then we may terminate your tenancy on giving you not less than 28 days' notice."
+            },
+            "rule_type": "break_clause",
+            "applies_before_month": null,
+            "applies_from_month": null,
+            "allow_termination": true,
+            "required_notice_days": 28,
+            "penalty_in_rent_months": null,
+            "forfeit_deposit_ratio": null,
+            "deposit_refundable_if_conditions_met": null
+          }
+        ],
+        "renewal_rules": [],
+        "late_payment_rules": [],
+        "unverified_ambiguous_clauses": [
+          {
+            "clause_id": "3",
+            "page_number": 2,
+            "quote": "If you accept a new room offer you will be liable to pay administrative costs of \u00a345 and your total rent charge will be recalculated (calculated on a daily basis) for the period until you vacate your room at the previous rate and at the new rent amount from the day on which your new tenancy starts."
+          },
+          {
+            "clause_id": "14.3",
+            "page_number": 6,
+            "quote": "You must pay us the reasonable cost of; a. repairing any damage to the Accommodation and its contents... b. replacing any of our or (where applicable) our lessor\u2019s property that you remove. c. replacing any keys you lose... d. the reasonable costs incurred in cleaning the Accommodation..."
+          }
+        ],
+        "is_unfilled_template": true,
+        "template_indicators": [
+          "mail_merge_placeholder"
+        ]
+      }
+    },
+    {
+      "doc_id": "PUB-13",
+      "filename": "collegiate_ac_uk.pdf",
+      "jurisdiction": "United Kingdom",
+      "publisher": "Collegiate AC Ltd (Student Accommodation)",
+      "url": "https://www.collegiate-ac.com/propeller/uploads/sites/2/2019/10/tenancy-agreement.pdf",
+      "pdf_sha256": "b71c222b9e5e5b56eee1b40c8f22ecef4449dda655206722b9c1958ba285a374",
+      "pages": 11,
+      "chars": 30630,
+      "expected_status": "FINANCIAL_TRAP_WARNING",
+      "expected_has_conflict": false,
+      "predicted_status": "INCOMPLETE_TEMPLATE",
+      "predicted_has_conflict": false,
+      "status_match": false,
+      "false_conflict": false,
+      "error": null,
+      "model_used": "gemini-3.5-flash-lite",
+      "tokens_in": 8778,
+      "tokens_out": 568,
+      "llm_latency_ms": 2102.31,
+      "z3_solve_ms": 10.597,
+      "currency": "HKD",
+      "pii_masked_count": 2,
+      "pii_entity_counts": {
+        "EMAIL": 1,
+        "PHONE": 1
+      },
+      "worst_case_exposure": 0.0,
+      "is_unfilled_template": true,
+      "template_indicators": [
+        "blank_party_table"
+      ],
+      "minimal_unsat_core_labels": [],
+      "conflicts": [],
+      "traps": [],
+      "ambiguous_clauses": [
+        {
+          "clause_id": "Clause 4.2",
+          "page_number": 4,
+          "quote": "Included in the Rent is an allowance towards utility costs of \u00a3250. The Landlord reserves the right to recharge to the Tenant any additional costs incurred above this amount for utilities (water, electricity, gas)."
+        },
+        {
+          "clause_id": "Clause 5.2",
+          "page_number": 4,
+          "quote": "In the event that you want to terminate this agreement prior to the end of the Residential Period, you will need to find another tenant to replace you and take over your tenancy... A \u00a350 admin fee will apply to set up a replacement tenant."
+        },
+        {
+          "clause_id": "Clause 16.2(c)",
+          "page_number": 9,
+          "quote": "The Landlord reserves the right to amend, add to, remove or make changes to the layout, style, d\u00e9cor and equipment featured in the Building including associated services and shall be held in breach of this agreement as a result of such changes."
+        }
+      ],
+      "ir": {
+        "contract_title": "Student Tenancy Agreement",
+        "terms": [],
+        "exit_rules": [
+          {
+            "ref": {
+              "clause_id": "Clause 12.1",
+              "page_number": 8,
+              "quote": "The tenancy reaching its end date and either party serving a notice to quit on the other at least 40 clear days' prior to the end date."
+            },
+            "rule_type": "break_clause",
+            "applies_before_month": null,
+            "applies_from_month": null,
+            "allow_termination": true,
+            "required_notice_days": 40,
+            "penalty_in_rent_months": null,
+            "forfeit_deposit_ratio": null,
+            "deposit_refundable_if_conditions_met": null
+          }
+        ],
+        "renewal_rules": [],
+        "late_payment_rules": [
+          {
+            "ref": {
+              "clause_id": "Clause 4.4",
+              "page_number": 4,
+              "quote": "If payment of Rent or any other amount under this agreement is paid late, the Tenant must pay interest at the rate of 1% above the base lending rate of The Royal Bank of Scotland plc from time to time on the outstanding amount from the due date until payment is received in full."
+            },
+            "grace_period_days": null,
+            "daily_late_fee_amount": null,
+            "daily_late_fee_percent": null,
+            "max_late_fee_cap": null
+          }
+        ],
+        "unverified_ambiguous_clauses": [
+          {
+            "clause_id": "Clause 4.2",
+            "page_number": 4,
+            "quote": "Included in the Rent is an allowance towards utility costs of \u00a3250. The Landlord reserves the right to recharge to the Tenant any additional costs incurred above this amount for utilities (water, electricity, gas)."
+          },
+          {
+            "clause_id": "Clause 5.2",
+            "page_number": 4,
+            "quote": "In the event that you want to terminate this agreement prior to the end of the Residential Period, you will need to find another tenant to replace you and take over your tenancy... A \u00a350 admin fee will apply to set up a replacement tenant."
+          },
+          {
+            "clause_id": "Clause 16.2(c)",
+            "page_number": 9,
+            "quote": "The Landlord reserves the right to amend, add to, remove or make changes to the layout, style, d\u00e9cor and equipment featured in the Building including associated services and shall be held in breach of this agreement as a result of such changes."
+          }
+        ],
+        "is_unfilled_template": true,
+        "template_indicators": [
+          "blank_party_table"
+        ]
+      }
+    },
+    {
+      "doc_id": "PUB-14",
+      "filename": "rebny_nyc_lease.pdf",
+      "jurisdiction": "New York, USA",
+      "publisher": "Real Estate Board of New York (REBNY)",
+      "url": "https://www.teslarealtygroup.com/pdf/form_rentals/rsl.pdf",
+      "pdf_sha256": "d756f0651e8d0eb13b5224e604ab7ddab898d709d64eeea99d688f00c00221c4",
+      "pages": 6,
+      "chars": 41177,
+      "expected_status": "VERIFIED_CLEAN",
+      "expected_has_conflict": false,
+      "predicted_status": "INCOMPLETE_TEMPLATE",
+      "predicted_has_conflict": false,
+      "status_match": false,
+      "false_conflict": false,
+      "error": null,
+      "model_used": "gemini-3.5-flash-lite",
+      "tokens_in": 10729,
+      "tokens_out": 632,
+      "llm_latency_ms": 2401.13,
+      "z3_solve_ms": 9.628,
+      "currency": "HKD",
+      "pii_masked_count": 1,
+      "pii_entity_counts": {
+        "PHONE": 1
+      },
+      "worst_case_exposure": 0.0,
+      "is_unfilled_template": true,
+      "template_indicators": [
+        "blank_currency_slot",
+        "underscore_field_blanks"
+      ],
+      "minimal_unsat_core_labels": [],
+      "conflicts": [],
+      "traps": [],
+      "ambiguous_clauses": [
+        {
+          "clause_id": "4. RENT ADJUSTMENTS",
+          "page_number": 1,
+          "quote": "except that in the event that an order is issued increasing the stabilization rent because of Owner hardship, You may, within (30) days of your receipt of a copy of the order, cancel your lease on sixty (60) days written notice to Owner."
+        }
+      ],
+      "ir": {
+        "contract_title": "Residential Tenancy Agreement",
+        "terms": [
+          {
+            "ref": {
+              "clause_id": "3. RENT",
+              "page_number": 1,
+              "quote": "Your monthly rent for the Apartment is $ ______________________________________________________"
+            },
+            "lease_duration_months": null,
+            "monthly_rent": null,
+            "currency": null,
+            "security_deposit_months": null,
+            "security_deposit_amount": null
+          }
+        ],
+        "exit_rules": [
+          {
+            "ref": {
+              "clause_id": "4. RENT ADJUSTMENTS",
+              "page_number": 1,
+              "quote": "cancel your lease on sixty (60) days written notice to Owner."
+            },
+            "rule_type": "break_clause",
+            "applies_before_month": null,
+            "applies_from_month": null,
+            "allow_termination": true,
+            "required_notice_days": 60,
+            "penalty_in_rent_months": null,
+            "forfeit_deposit_ratio": null,
+            "deposit_refundable_if_conditions_met": null
+          }
+        ],
+        "renewal_rules": [],
+        "late_payment_rules": [
+          {
+            "ref": {
+              "clause_id": "5. SECURITY DEPOSIT",
+              "page_number": 1,
+              "quote": "Owner or the bank will pay to Owner 1% interest on the deposit for administrative costs and to You all other interest earned on the security deposit."
+            },
+            "grace_period_days": null,
+            "daily_late_fee_amount": null,
+            "daily_late_fee_percent": null,
+            "max_late_fee_cap": null
+          }
+        ],
+        "unverified_ambiguous_clauses": [
+          {
+            "clause_id": "4. RENT ADJUSTMENTS",
+            "page_number": 1,
+            "quote": "except that in the event that an order is issued increasing the stabilization rent because of Owner hardship, You may, within (30) days of your receipt of a copy of the order, cancel your lease on sixty (60) days written notice to Owner."
+          }
+        ],
+        "is_unfilled_template": true,
+        "template_indicators": [
+          "blank_currency_slot",
+          "underscore_field_blanks"
+        ]
+      }
+    },
+    {
+      "doc_id": "PUB-15",
+      "filename": "austerberry_uk_ast.pdf",
+      "jurisdiction": "United Kingdom",
+      "publisher": "Austerberry Estate Agents (Sample AST)",
+      "url": "https://austerberry.co.uk/images/pdf/SampleAST0722.pdf",
+      "pdf_sha256": "6204d0bf573f7919a8973731c4fefe34ff7fef236a496039f0e95ae4ed81ecc8",
+      "pages": 20,
+      "chars": 46515,
+      "expected_status": "FINANCIAL_TRAP_WARNING",
+      "expected_has_conflict": false,
+      "predicted_status": "INCOMPLETE_TEMPLATE",
+      "predicted_has_conflict": false,
+      "status_match": false,
+      "false_conflict": false,
+      "error": null,
+      "model_used": "gemini-3.5-flash-lite",
+      "tokens_in": 12444,
+      "tokens_out": 709,
+      "llm_latency_ms": 3093.44,
+      "z3_solve_ms": 8.826,
+      "currency": "HKD",
+      "pii_masked_count": 2,
+      "pii_entity_counts": {
+        "EMAIL": 2
+      },
+      "worst_case_exposure": 0.0,
+      "is_unfilled_template": true,
+      "template_indicators": [
+        "xxx_placeholder"
+      ],
+      "minimal_unsat_core_labels": [],
+      "conflicts": [],
+      "traps": [],
+      "ambiguous_clauses": [],
+      "ir": {
+        "contract_title": "Residential Tenancy Agreement",
+        "terms": [
+          {
+            "ref": {
+              "clause_id": "The Term / The Rent / The Deposit",
+              "page_number": 2,
+              "quote": "The Tenancy shall be for a period of 6 Months to start on and include the XXXXXXX and to end on and include XXXXXXX, and thereafter from Rental Period to Rental Period."
+            },
+            "lease_duration_months": 6,
+            "monthly_rent": null,
+            "currency": null,
+            "security_deposit_months": null,
+            "security_deposit_amount": null
+          }
+        ],
+        "exit_rules": [
+          {
+            "ref": {
+              "clause_id": "Special Tenancy Conditions",
+              "page_number": 18,
+              "quote": "Should either party wish to terminate the Tenancy, it is agreed that the Tenant must serve a minimum of 1 month\u2019s advance written notice to be served on the Landlord. The Landlord must serve a minimum of 2 months advance written notice to be served on the Tenant. The tenancy must not expire within the first 6 Months of the Tenancy commencement date."
+            },
+            "rule_type": "break_clause",
+            "applies_before_month": null,
+            "applies_from_month": 6,
+            "allow_termination": true,
+            "required_notice_days": 30,
+            "penalty_in_rent_months": null,
+            "forfeit_deposit_ratio": null,
+            "deposit_refundable_if_conditions_met": null
+          }
+        ],
+        "renewal_rules": [
+          {
+            "ref": {
+              "clause_id": "The Rent",
+              "page_number": 2,
+              "quote": "Should the tenancy continue or renew, rent will be due in advance from XXXXXXX at the same recurring frequency, unless otherwise agreed with both parties."
+            },
+            "auto_renew": false,
+            "opt_out_notice_days": null,
+            "rent_increase_percent": null,
+            "max_legal_or_agreed_increase_percent": null
+          }
+        ],
+        "late_payment_rules": [
+          {
+            "ref": {
+              "clause_id": "1.3 Pay Interest",
+              "page_number": 6,
+              "quote": "Pay interest on any amounts of Rent due and in arrears by in excess of 14 days at the rate of 3% above the Bank of England annual base rate calculated on a day to day basis from the date that the same shall become due until payment in full is made."
+            },
+            "grace_period_days": 14,
+            "daily_late_fee_amount": null,
+            "daily_late_fee_percent": null,
+            "max_late_fee_cap": null
+          }
+        ],
+        "unverified_ambiguous_clauses": [],
+        "is_unfilled_template": true,
+        "template_indicators": [
+          "xxx_placeholder"
+        ]
+      }
+    },
+    {
+      "doc_id": "PUB-16",
+      "filename": "toolkit_uk_ast.pdf",
+      "jurisdiction": "United Kingdom",
+      "publisher": "Toolkit Public UK AST Specimen",
+      "url": "https://secure.toolkitfiles.co.uk/clients/23358/sitedata/files/tenancy_agreement.pdf",
+      "pdf_sha256": "cd98a51649447839fbc2baf81bd96cd5bb4b22865af5ae5261321bf6bb8085f7",
+      "pages": 3,
+      "chars": 8831,
+      "expected_status": "FINANCIAL_TRAP_WARNING",
+      "expected_has_conflict": false,
+      "predicted_status": "INCOMPLETE_TEMPLATE",
+      "predicted_has_conflict": false,
+      "status_match": false,
+      "false_conflict": false,
+      "error": null,
+      "model_used": "gemini-3.5-flash-lite",
+      "tokens_in": 3560,
+      "tokens_out": 484,
+      "llm_latency_ms": 1729.38,
+      "z3_solve_ms": 8.642,
+      "currency": "GBP",
+      "pii_masked_count": 1,
+      "pii_entity_counts": {
+        "ADDRESS": 1
+      },
+      "worst_case_exposure": 0.0,
+      "is_unfilled_template": true,
+      "template_indicators": [
+        "blank_rent_or_deposit_box"
+      ],
+      "minimal_unsat_core_labels": [],
+      "conflicts": [],
+      "traps": [],
+      "ambiguous_clauses": [],
+      "ir": {
+        "contract_title": "Residential Tenancy Agreement",
+        "terms": [
+          {
+            "ref": {
+              "clause_id": "PREMISES",
+              "page_number": 1,
+              "quote": "RENT: \u00a3                        for each Rental Period payable in advance on the first day of each \nsuch Rental Period or to the following schedule for termly payments \n \nDEPOSIT: \u00a3"
+            },
+            "lease_duration_months": null,
+            "monthly_rent": null,
+            "currency": "GBP",
+            "security_deposit_months": null,
+            "security_deposit_amount": null
+          }
+        ],
+        "exit_rules": [
+          {
+            "ref": {
+              "clause_id": "Clause 2",
+              "page_number": 1,
+              "quote": "2. The Landlord may bring the Tenancy to an end at any time before the expiry of the \nTerm by giving not less than two months written notice stating that the Landlord \nrequires possession of the Premises"
+            },
+            "rule_type": "break_clause",
+            "applies_before_month": null,
+            "applies_from_month": null,
+            "allow_termination": true,
+            "required_notice_days": 60,
+            "penalty_in_rent_months": null,
+            "forfeit_deposit_ratio": null,
+            "deposit_refundable_if_conditions_met": null
+          }
+        ],
+        "renewal_rules": [],
+        "late_payment_rules": [
+          {
+            "ref": {
+              "clause_id": "Clause 1.1",
+              "page_number": 2,
+              "quote": "1.1 Pay the Rent to the Landlord at the times specified by bank standing order to the \nLandlord\u2019s agents and pay interest at the rate of 4 per centum per annum above the \nbase rate from time to time of National Westminster Banks PLC on any rent in arrears \nfor more than fourteen days calculated from the date upon which such rent was due \nto be paid to the date upon which it is actually paid"
+            },
+            "grace_period_days": 14,
+            "daily_late_fee_amount": null,
+            "daily_late_fee_percent": null,
+            "max_late_fee_cap": null
+          }
+        ],
+        "unverified_ambiguous_clauses": [],
+        "is_unfilled_template": true,
+        "template_indicators": [
+          "blank_rent_or_deposit_box"
+        ]
+      }
+    },
+    {
+      "doc_id": "PUB-17",
+      "filename": "s3_uk_ast.pdf",
+      "jurisdiction": "United Kingdom",
+      "publisher": "UK Government Model Assured Shorthold Tenancy",
+      "url": "https://ark-public.s3.eu-west-1.amazonaws.com/Sample-AST.pdf",
+      "pdf_sha256": "fb499a0fd10846c07984e8198df252290106dcd76cc1aa2183095f659fef4924",
+      "pages": 22,
+      "chars": 29559,
+      "expected_status": "VERIFIED_CLEAN",
+      "expected_has_conflict": false,
+      "predicted_status": "FINANCIAL_TRAP_WARNING",
+      "predicted_has_conflict": false,
+      "status_match": false,
+      "false_conflict": false,
+      "error": null,
+      "model_used": "gemini-3.5-flash-lite",
+      "tokens_in": 9348,
+      "tokens_out": 684,
+      "llm_latency_ms": 2321.33,
+      "z3_solve_ms": 18.594,
+      "currency": "GBP",
+      "pii_masked_count": 3,
+      "pii_entity_counts": {
+        "EMAIL": 1,
+        "PHONE": 1,
+        "ADDRESS": 1
+      },
+      "worst_case_exposure": 0.0,
+      "is_unfilled_template": false,
+      "template_indicators": [],
+      "minimal_unsat_core_labels": [],
+      "conflicts": [],
+      "traps": [],
+      "ambiguous_clauses": [
+        {
+          "clause_id": "Section F Clause 1.1",
+          "page_number": 17,
+          "quote": "The break clauses contained in clauses F2, F3, F4 and F5 shall only have effect where the fixed term which has been agreed between the Landlord and Tenant (as specified in clause B4.1) is for two years or more."
+        },
+        {
+          "clause_id": "Section F Clause 5.1",
+          "page_number": 18,
+          "quote": "Where the Landlord intends to sell the Property, the Landlord may end this Tenancy before the Tenancy end date specified in clause B4.1 by following these steps:"
+        }
+      ],
+      "ir": {
+        "contract_title": "Residential Tenancy Agreement",
+        "terms": [
+          {
+            "ref": {
+              "clause_id": "Section B Clause 4.1 & Clause 6.1 & Clause 10.1",
+              "page_number": 5,
+              "quote": "begins on: 02/02/2020 and ends on: 02/02/2022"
+            },
+            "lease_duration_months": 24,
+            "monthly_rent": 1000.0,
+            "currency": "GBP",
+            "security_deposit_months": 1.0,
+            "security_deposit_amount": 1000.0
+          }
+        ],
+        "exit_rules": [],
+        "renewal_rules": [
+          {
+            "ref": {
+              "clause_id": "Section B Clause 6.2",
+              "page_number": 6,
+              "quote": "Subject to compliance with the requirements specified in clause B6.3, the Landlord may increase the rent on each review date by a maximum of the percentage change in the Consumer Prices Index over the preceding year."
+            },
+            "auto_renew": false,
+            "opt_out_notice_days": null,
+            "rent_increase_percent": null,
+            "max_legal_or_agreed_increase_percent": null
+          }
+        ],
+        "late_payment_rules": [
+          {
+            "ref": {
+              "clause_id": "Section B Clause 8.2",
+              "page_number": 7,
+              "quote": "Interest of 3% above the Bank of England\u2019s base rate will be payable on any rent which is more than 14 days overdue."
+            },
+            "grace_period_days": 14,
+            "daily_late_fee_amount": null,
+            "daily_late_fee_percent": null,
+            "max_late_fee_cap": null
+          }
+        ],
+        "unverified_ambiguous_clauses": [
+          {
+            "clause_id": "Section F Clause 1.1",
+            "page_number": 17,
+            "quote": "The break clauses contained in clauses F2, F3, F4 and F5 shall only have effect where the fixed term which has been agreed between the Landlord and Tenant (as specified in clause B4.1) is for two years or more."
+          },
+          {
+            "clause_id": "Section F Clause 5.1",
+            "page_number": 18,
+            "quote": "Where the Landlord intends to sell the Property, the Landlord may end this Tenancy before the Tenancy end date specified in clause B4.1 by following these steps:"
+          }
+        ],
+        "is_unfilled_template": false,
+        "template_indicators": []
+      }
+    }
+  ]
+}
